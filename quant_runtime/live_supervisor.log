@@ -282965,3 +282965,107 @@ RuntimeError: Bitget transport error for https://api.bitget.com/api/v2/spot/publ
 [SUPERVISOR] startup_failed; backing off 180s before restart at 2026-04-22 08:43:33 KST
 [WATCHDOG] startup transport failure; leaving supervisor alive for controlled backoff (summary=startup_failed,health=startup_failed,child_alive=False,supervisor_alive=True) at 2026-04-22 08:44:33 KST
 [WATCHDOG] supervisor stop file present; watchdog exiting at 2026-04-22 08:45:33 KST
+[SUPERVISOR] stop file present after child exit; not restarting at 2026-04-22 08:46:33 KST
+[SUPERVISOR] python_bin=/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 at 2026-04-22 08:46:54 KST
+[SUPERVISOR] report loop disabled (telegram notifications off) at 2026-04-22 08:46:54 KST
+[SUPERVISOR] news macro loop disabled; using MACRO_INPUTS_PATH=/Users/tttksj/first_repo/quant_runtime/artifacts/news_macro_inputs.manual.json at 2026-04-22 08:46:54 KST
+[SUPERVISOR] requested watchdog start pid=95564 at 2026-04-22 08:46:54 KST
+[SUPERVISOR] started child pid=95567 supervisor_pid=95550 at 2026-04-22 08:46:54 KST
+[WATCHDOG] watchdog started pid=95564 interval=60s stale=240s python_bin=/Library/Frameworks/Python.framework/Versions/3.14/bin/python3 slot_version=v3:518e78b2c752 at 2026-04-22 08:46:54 KST
+[WATCHDOG] [CLEANUP] no stale files found; disk_usage=2481.4MB at 2026-04-22 08:46:54 KST
+[WATCHDOG] summary=startup_failed,health=startup_failed,child_alive=False,supervisor_alive=True during startup grace; waiting at 2026-04-22 08:46:54 KST
+Traceback (most recent call last):
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 1321, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+              encode_chunked=req.has_header('Transfer-encoding'))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1358, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1404, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1353, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1113, in _send_output
+    self.send(msg)
+    ~~~~~~~~~^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1057, in send
+    self.connect()
+    ~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1492, in connect
+    super().connect()
+    ~~~~~~~~~~~~~~~^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/http/client.py", line 1023, in connect
+    self.sock = self._create_connection(
+                ~~~~~~~~~~~~~~~~~~~~~~~^
+        (self.host,self.port), self.timeout, self.source_address)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py", line 846, in create_connection
+    for res in getaddrinfo(host, port, 0, SOCK_STREAM):
+               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/socket.py", line 983, in getaddrinfo
+    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):
+               ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+socket.gaierror: [Errno 8] nodename nor servname provided, or not known
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/tttksj/first_repo/quant_binance/execution/bitget_rest.py", line 1058, in send
+    with urlopen(request, timeout=15, context=context) as response:
+         ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 487, in open
+    response = self._open(req, data)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 504, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+                              '_open', req)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 464, in _call_chain
+    result = func(*args)
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 1369, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        context=self._context)
+                        ^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py", line 1324, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/Users/tttksj/first_repo/quant_binance/runtime.py", line 379, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/Users/tttksj/first_repo/quant_binance/runtime.py", line 338, in main
+    result = run_live_paper_daemon(
+        config_path=args.config,
+    ...<4 lines>...
+        exchange=args.exchange or None,
+    )
+  File "/Users/tttksj/first_repo/quant_binance/daemon.py", line 359, in run_live_paper_daemon
+    store = seed_market_store_from_rest(
+        client=rest_client,
+        symbols=settings.universe,
+        intervals=("1m", "5m", "1h", "4h"),
+    )
+  File "/Users/tttksj/first_repo/quant_binance/data/rest_seed.py", line 57, in seed_market_store_from_rest
+    spot_exchange_info = client.get_exchange_info(market="spot")
+  File "/Users/tttksj/first_repo/quant_binance/execution/bitget_rest.py", line 1028, in get_exchange_info
+    payload = self.send(self.build_public_request(path=path, params=params))
+  File "/Users/tttksj/first_repo/quant_binance/execution/bitget_rest.py", line 1080, in send
+    raise RuntimeError(_transport_error_message(request=request, exc=exc) if isinstance(exc, URLError) else f"Bitget transport error (exhausted retries): {exc}") from exc
+RuntimeError: Bitget transport error for https://api.bitget.com/api/v2/spot/public/symbols (host=api.bitget.com): DNS resolution failed: [Errno 8] nodename nor servname provided, or not known
+[daemon] cost calibration refresh failed (non-fatal, using cached/defaults): Bitget transport error for https://api.bitget.com/api/v2/mix/order/fill-history?limit=200&productType=USDT-FUTURES (host=api.bitget.com): DNS resolution failed: [Errno 8] nodename nor servname provided, or not known
+[WATCHDOG] summary=startup_failed,health=startup_failed,child_alive=False,supervisor_alive=True during startup grace; waiting at 2026-04-22 08:47:54 KST
+[SUPERVISOR] restarting unhealthy child pid=95567 at 2026-04-22 08:47:54 KST
+[SUPERVISOR] startup_failed; backing off 180s before restart at 2026-04-22 08:47:54 KST
+[WATCHDOG] startup transport failure; leaving supervisor alive for controlled backoff (summary=startup_failed,health=startup_failed,child_alive=False,supervisor_alive=True) at 2026-04-22 08:48:54 KST
+[WATCHDOG] startup transport failure; leaving supervisor alive for controlled backoff (summary=startup_failed,health=startup_failed,child_alive=False,supervisor_alive=True) at 2026-04-22 08:49:55 KST
