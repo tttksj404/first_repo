@@ -1,37 +1,40 @@
 {
-  "decision_count": 27,
+  "decision_count": 3,
   "exchange_live_futures_position_count": 0,
   "exchange_live_futures_positions": [],
   "futures_available_balance_usd": 3.837694,
   "futures_collateral_candidate_balance_usd": 0,
   "futures_execution_balance_usd": 3.837694,
-  "futures_manual_handling_balance_usd": 1.112287,
-  "futures_total_reusable_balance_usd": 4.95767,
-  "futures_transferable_execution_balance_usd": 0.007689,
-  "heartbeat_count": 215832,
+  "futures_manual_handling_balance_usd": 1.120831,
+  "futures_total_reusable_balance_usd": 58.830264,
+  "futures_transferable_execution_balance_usd": 53.871739,
+  "heartbeat_count": 26853,
   "kill_switch": {
     "armed": false,
     "reasons": []
   },
-  "last_decision_emitted_at": "2026-04-21T23:25:00.111557+00:00",
-  "last_decision_timestamp": "2026-04-21T23:25:00+00:00",
-  "last_event_timestamp": "2026-04-21T23:29:59.442004+00:00",
+  "last_decision_emitted_at": "2026-04-22T00:10:00.465764+00:00",
+  "last_decision_timestamp": "2026-04-22T00:10:00+00:00",
+  "last_event_timestamp": "2026-04-22T00:13:28.706510+00:00",
   "live_order_count": 0,
   "realized_pnl_usd_estimate": 0.0,
   "recent_decisions": [
     {
       "candidate_mode": "futures",
-      "entry_relaxations": [
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 8.794239,
+      "entry_relaxations": [],
+      "estimated_round_trip_cost_bps": 27.874429,
       "execution_quality_trade_restraint": "none",
       "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 22.188517,
-      "reasons": [],
-      "score": 66.29,
-      "side": "long",
+      "mode": "cash",
+      "net_expected_edge_bps": -9.087407,
+      "reasons": [
+        "EDGE_BELOW_COST",
+        "EDGE_TOO_THIN",
+        "LIQUIDITY_TOO_WEAK",
+        "SCORE_TOO_LOW"
+      ],
+      "score": 53.29,
+      "side": "flat",
       "size_boost_reasons": [],
       "strategy_size_multiplier": 1.0,
       "symbol": "PEPEUSDT"
@@ -42,13 +45,13 @@
         "SENTIMENT_CAUTION_OVERRIDE",
         "ENSEMBLE_OPTIONAL"
       ],
-      "estimated_round_trip_cost_bps": 15.928118,
+      "estimated_round_trip_cost_bps": 15.864314,
       "execution_quality_trade_restraint": "none",
       "macro_trade_restraint": "none",
       "mode": "futures",
-      "net_expected_edge_bps": 11.088813,
+      "net_expected_edge_bps": 8.491237,
       "reasons": [],
-      "score": 62.48,
+      "score": 67.11,
       "side": "long",
       "size_boost_reasons": [],
       "strategy_size_multiplier": 1.0,
@@ -59,69 +62,29 @@
       "entry_relaxations": [
         "ENSEMBLE_OPTIONAL"
       ],
-      "estimated_round_trip_cost_bps": 8.794281,
+      "estimated_round_trip_cost_bps": 8.785032,
       "execution_quality_trade_restraint": "none",
       "macro_trade_restraint": "none",
       "mode": "futures",
-      "net_expected_edge_bps": 12.450028,
+      "net_expected_edge_bps": 27.854276,
       "reasons": [],
-      "score": 60.95,
+      "score": 72.73,
       "side": "long",
       "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
-      "symbol": "PEPEUSDT"
-    },
-    {
-      "candidate_mode": "futures",
-      "entry_relaxations": [],
-      "estimated_round_trip_cost_bps": 27.934409,
-      "execution_quality_trade_restraint": "none",
-      "macro_trade_restraint": "none",
-      "mode": "cash",
-      "net_expected_edge_bps": -7.104497,
-      "reasons": [
-        "EDGE_BELOW_COST",
-        "EDGE_TOO_THIN",
-        "LIQUIDITY_TOO_WEAK",
-        "SCORE_TOO_LOW"
-      ],
-      "score": 57.96,
-      "side": "flat",
-      "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
-      "symbol": "PEPEUSDT"
-    },
-    {
-      "candidate_mode": "futures",
-      "entry_relaxations": [
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 15.928747,
-      "execution_quality_trade_restraint": "none",
-      "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 15.465182,
-      "reasons": [],
-      "score": 62.33,
-      "side": "long",
-      "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
+      "strategy_size_multiplier": 2.263455,
       "symbol": "PEPEUSDT"
     }
   ],
-  "spot_available_balance_usd": 0.007689,
+  "spot_available_balance_usd": 53.871739,
   "status": "healthy",
   "tested_order_count": 0,
   "top_rejection_reasons": {
-    "DIRECTION_CONFLICT": 10,
-    "EDGE_BELOW_COST": 15,
-    "EDGE_TOO_THIN": 9,
-    "LIQUIDITY_TOO_WEAK": 15,
-    "SCORE_TOO_LOW": 15,
-    "SENTIMENT_CAUTION": 1,
-    "SENTIMENT_TOO_WEAK": 2,
-    "SUPPORT_NOT_CONFIRMED": 11
+    "EDGE_BELOW_COST": 1,
+    "EDGE_TOO_THIN": 1,
+    "LIQUIDITY_TOO_WEAK": 1,
+    "SCORE_TOO_LOW": 1,
+    "SUPPORT_NOT_CONFIRMED": 1
   },
   "unrealized_pnl_usd_estimate": 0,
-  "updated_at": "2026-04-21T23:30:01.423276+00:00"
+  "updated_at": "2026-04-22T00:13:28.875387+00:00"
 }
