@@ -1,51 +1,43 @@
 {
-  "decision_count": 347,
-  "exchange_live_futures_position_count": 1,
-  "exchange_live_futures_positions": [
-    {
-      "roe_percent": -1.5749,
-      "side": "long",
-      "symbol": "PEPEUSDT",
-      "unrealized_pnl_usd": -0.352968
-    }
-  ],
-  "futures_available_balance_usd": 11.689527,
+  "decision_count": 3,
+  "exchange_live_futures_position_count": 0,
+  "exchange_live_futures_positions": [],
+  "futures_available_balance_usd": 3.837694,
   "futures_collateral_candidate_balance_usd": 0,
-  "futures_execution_balance_usd": 11.689527,
-  "futures_manual_handling_balance_usd": 1.058113,
-  "futures_total_reusable_balance_usd": 34.813869,
-  "futures_transferable_execution_balance_usd": 0.007689,
-  "heartbeat_count": 342144,
+  "futures_execution_balance_usd": 3.837694,
+  "futures_manual_handling_balance_usd": 1.120831,
+  "futures_total_reusable_balance_usd": 58.830264,
+  "futures_transferable_execution_balance_usd": 53.871739,
+  "heartbeat_count": 26853,
   "kill_switch": {
-    "armed": true,
-    "reasons": [
-      "DAILY_REALIZED_LOSS_LIMIT",
-      "INTRADAY_DRAWDOWN_LIMIT"
-    ]
+    "armed": false,
+    "reasons": []
   },
-  "last_decision_emitted_at": "2026-04-15T08:30:00.430086+00:00",
-  "last_decision_timestamp": "2026-04-15T08:30:00+00:00",
-  "last_event_timestamp": "2026-04-15T08:52:10.658913+00:00",
-  "live_order_count": 2,
-  "realized_pnl_usd_estimate": -1.342965,
+  "last_decision_emitted_at": "2026-04-22T00:10:00.465764+00:00",
+  "last_decision_timestamp": "2026-04-22T00:10:00+00:00",
+  "last_event_timestamp": "2026-04-22T00:13:28.706510+00:00",
+  "live_order_count": 0,
+  "realized_pnl_usd_estimate": 0.0,
   "recent_decisions": [
     {
       "candidate_mode": "futures",
-      "entry_relaxations": [
-        "SENTIMENT_CAUTION_OVERRIDE",
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 12.834714,
+      "entry_relaxations": [],
+      "estimated_round_trip_cost_bps": 27.874429,
       "execution_quality_trade_restraint": "none",
       "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 11.498551,
-      "reasons": [],
-      "score": 62.19,
-      "side": "long",
+      "mode": "cash",
+      "net_expected_edge_bps": -9.087407,
+      "reasons": [
+        "EDGE_BELOW_COST",
+        "EDGE_TOO_THIN",
+        "LIQUIDITY_TOO_WEAK",
+        "SCORE_TOO_LOW"
+      ],
+      "score": 53.29,
+      "side": "flat",
       "size_boost_reasons": [],
       "strategy_size_multiplier": 1.0,
-      "symbol": "SOLUSDT"
+      "symbol": "PEPEUSDT"
     },
     {
       "candidate_mode": "futures",
@@ -53,86 +45,46 @@
         "SENTIMENT_CAUTION_OVERRIDE",
         "ENSEMBLE_OPTIONAL"
       ],
-      "estimated_round_trip_cost_bps": 12.834714,
+      "estimated_round_trip_cost_bps": 15.864314,
       "execution_quality_trade_restraint": "none",
       "macro_trade_restraint": "none",
       "mode": "futures",
-      "net_expected_edge_bps": 11.597074,
+      "net_expected_edge_bps": 8.491237,
       "reasons": [],
-      "score": 62.27,
-      "side": "long",
-      "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
-      "symbol": "SOLUSDT"
-    },
-    {
-      "candidate_mode": "futures",
-      "entry_relaxations": [
-        "SENTIMENT_CAUTION_OVERRIDE",
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 12.834714,
-      "execution_quality_trade_restraint": "none",
-      "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 10.859136,
-      "reasons": [],
-      "score": 61.63,
-      "side": "long",
-      "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
-      "symbol": "SOLUSDT"
-    },
-    {
-      "candidate_mode": "futures",
-      "entry_relaxations": [
-        "SENTIMENT_CAUTION_OVERRIDE",
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 12.834714,
-      "execution_quality_trade_restraint": "none",
-      "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 10.802635,
-      "reasons": [],
-      "score": 61.58,
-      "side": "long",
-      "size_boost_reasons": [],
-      "strategy_size_multiplier": 1.0,
-      "symbol": "SOLUSDT"
-    },
-    {
-      "candidate_mode": "futures",
-      "entry_relaxations": [
-        "SENTIMENT_CAUTION_OVERRIDE",
-        "ENSEMBLE_OPTIONAL"
-      ],
-      "estimated_round_trip_cost_bps": 9.682227,
-      "execution_quality_trade_restraint": "none",
-      "macro_trade_restraint": "none",
-      "mode": "futures",
-      "net_expected_edge_bps": 34.043804,
-      "reasons": [],
-      "score": 70.84,
+      "score": 67.11,
       "side": "long",
       "size_boost_reasons": [],
       "strategy_size_multiplier": 1.0,
       "symbol": "PEPEUSDT"
+    },
+    {
+      "candidate_mode": "futures",
+      "entry_relaxations": [
+        "ENSEMBLE_OPTIONAL"
+      ],
+      "estimated_round_trip_cost_bps": 8.785032,
+      "execution_quality_trade_restraint": "none",
+      "macro_trade_restraint": "none",
+      "mode": "futures",
+      "net_expected_edge_bps": 27.854276,
+      "reasons": [],
+      "score": 72.73,
+      "side": "long",
+      "size_boost_reasons": [],
+      "strategy_size_multiplier": 2.263455,
+      "symbol": "PEPEUSDT"
     }
   ],
-  "spot_available_balance_usd": 0.007689,
+  "spot_available_balance_usd": 53.871739,
   "status": "healthy",
-  "tested_order_count": 1,
+  "tested_order_count": 0,
   "top_rejection_reasons": {
-    "DIRECTION_CONFLICT": 25,
-    "EDGE_TOO_THIN": 42,
-    "LIQUIDITY_TOO_WEAK": 42,
-    "SCORE_TOO_LOW": 42,
-    "SENTIMENT_CAUTION": 32,
-    "SENTIMENT_TOO_WEAK": 13,
-    "SUPPORT_NOT_CONFIRMED": 33,
-    "VOL_TOO_HIGH": 35
+    "EDGE_BELOW_COST": 1,
+    "EDGE_TOO_THIN": 1,
+    "LIQUIDITY_TOO_WEAK": 1,
+    "SCORE_TOO_LOW": 1,
+    "SUPPORT_NOT_CONFIRMED": 1
   },
-  "unrealized_pnl_usd_estimate": 0.0,
-  "updated_at": "2026-04-15T08:52:12.442716+00:00"
+  "unrealized_pnl_usd_estimate": 0,
+  "updated_at": "2026-04-22T00:13:28.875387+00:00"
 }
