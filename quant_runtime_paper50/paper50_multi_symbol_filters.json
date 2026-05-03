@@ -47,7 +47,7 @@
       "min_liquidity_score": 0.5,
       "min_net_edge_bps": 30.0,
       "min_predictability_score": 70.0,
-      "min_volume_confirmation": 0.58,
+      "min_volume_confirmation": 0.30,
       "reversal_guard_confirmation_window_minutes": 20.0,
       "reversal_guard_marginal_score": 84.0,
       "reversal_guard_marginal_trend_strength": 0.78,
@@ -119,13 +119,14 @@
       "reversal_prone_guard_enabled": true
     },
     "XRPUSDT": {
+      "_disabled": "removed_2026-04-25_filter_backtest_15m_discr=-8.4bps_60m=-16.0bps",
       "max_stop_distance_bps": 240.0,
-      "min_edge_to_cost": 2.8,
-      "min_expected_profit_multiplier": 1.55,
-      "min_liquidity_score": 0.54,
-      "min_net_edge_bps": 30.0,
-      "min_predictability_score": 72.0,
-      "min_volume_confirmation": 0.56,
+      "min_edge_to_cost": 999.0,
+      "min_expected_profit_multiplier": 999.0,
+      "min_liquidity_score": 0.99,
+      "min_net_edge_bps": 999.0,
+      "min_predictability_score": 999.0,
+      "min_volume_confirmation": 0.99,
       "reversal_guard_confirmation_window_minutes": 20.0,
       "reversal_guard_marginal_score": 82.0,
       "reversal_guard_marginal_trend_strength": 0.76,
@@ -141,7 +142,6 @@
   "universe": [
     "PEPEUSDT",
     "DOGEUSDT",
-    "XRPUSDT",
     "SOLUSDT",
     "ETHUSDT",
     "BTCUSDT"
