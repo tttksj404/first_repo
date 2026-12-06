@@ -28,7 +28,8 @@ ENV/
 # IDEs
 .vscode/
 .idea/
-.claude/
+.claude/*
+!.claude/skills/
 .gemini/
 .obsidian/
 
