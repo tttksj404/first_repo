@@ -31,7 +31,7 @@ JSON 하나만 출력: {"n_sentences": 정수, "counts": {"supported":0,"connect
 """
 SOURCE_DIR = Path.home() / "Library/Mobile Documents/iCloud~md~obsidian/Documents/note/01. Areas/LEET-CBT/_sources"
 MAX_CONNECTORS = 3
-MAX_SOURCE_CHARS = 60000
+MAX_SOURCE_CHARS = 150000
 
 
 def find_source(set_path: Path, source_dir: Path = SOURCE_DIR) -> Path | None:
