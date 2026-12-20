@@ -31,6 +31,17 @@ REGISTER = {"또한": r"또한", "~적인": r"적인", "할 수 있": r"할수�
 CLICHES = {"~할 필요가 있다": r"필요가있다", "고려되어야": r"고려되어야", "~로 꼽힌다": r"꼽히|꼽힌",
            "활발하게": r"활발하게", "알려져 있다": r"알려져있", "곧장": r"곧장", "핵심은": r"핵심은",
            "주목할 만하다": r"주목할만", "흥미로운 점": r"흥미로운점", "바람직하다": r"바람직하"}
+# 선지 문체(세트 15개 기준). 기출 선지 2,099개(17개년)와 생성 선지 780개를 비교해 고른 표지.
+# 생성 표지: 생성 선지 비율이 기출의 3~14배인 말투. '~에 따르면' 6.8% 대 0.5%, '~본다.' 6.7% 대 2.1% 등.
+OPT_GEN_MARKERS = {"~에 따르면": r"에따르면", "~본다.": r"본다\.$", "곧": r"(^|[^가-힣])곧", "무관하게": r"무관하게",
+                   "직접": r"직접", "~만으로": r"만으로", "그대로": r"그대로", "쪽": r"쪽", "셈": r"셈", "숙제": r"숙제",
+                   "남는다": r"남는다", "걸리다": r"걸[리린릴려]"}
+# 기출 표지: 기출 선지 비율이 생성의 2~20배인 문어체. '~적인' 12.1% 대 4.4%, '~을 위해' 3.4% 대 0.5% 등.
+OPT_REAL_MARKERS = {"~적인/~적으로": r"적[인으]", "~을 위해": r"위해", "때문": r"때문", "~할 수 있": r"할수있", "및": r"및",
+                    "~로 인해": r"인해", "따옴표 인용": r"['‘’“”]", "~는 것은 아니다": r"것은아니다"}
+# 통과 기준은 생성 표지 수만 본다. 기출 132세트 중 121세트(92%), 2027 기출 10세트 전부가 통과하고, 생성 40세트 중 22세트가
+# 걸린다. 기출 표지는 최근 기출(2027 세트 평균 2.3개, 절반이 0개)에서 드물어 개정 방향으로만 쓴다.
+OPT_THRESHOLDS = {"opt_gen_markers": ("max", 2)}
 THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0), "cliches": ("max", 1)}
 
 
@@ -58,9 +69,23 @@ def style_metrics(passage: str) -> dict:
     }
 
 
-def evaluate(m: dict) -> list[str]:
+def option_metrics(choices: list[str]) -> dict:
+    opts = [norm(c) for c in choices]
+    gen_hits = {k: [i + 1 for i, o in enumerate(opts) if re.search(p, o)] for k, p in OPT_GEN_MARKERS.items()}
+    real_counts = {k: sum(bool(re.search(p, o)) for o in opts) for k, p in OPT_REAL_MARKERS.items()}
+    flagged = sorted({i for v in gen_hits.values() for i in v})
+    return {
+        "n_options": len(opts),
+        "opt_gen_markers": len(flagged),
+        "opt_real_markers": sum(real_counts.values()),
+        "opt_gen_hits": {k: v for k, v in gen_hits.items() if v},
+        "opt_real_counts": {k: v for k, v in real_counts.items() if v},
+    }
+
+
+def evaluate(m: dict, thresholds: dict = THRESHOLDS) -> list[str]:
     fails = []
-    for k, (kind, v) in THRESHOLDS.items():
+    for k, (kind, v) in thresholds.items():
         if (kind == "min" and m[k] < v) or (kind == "max" and m[k] > v):
             fails.append(f"{k}={m[k]} ({'≥' if kind == 'min' else '≤'}{v})")
     return fails
@@ -84,10 +109,25 @@ def advice(m: dict) -> list[str]:
     return out
 
 
+def option_advice(m: dict) -> list[str]:
+    out = []
+    if m["opt_gen_markers"] > OPT_THRESHOLDS["opt_gen_markers"][1]:
+        out.append(f"선지 생성 말투 {m['opt_gen_hits']} (선지 번호는 세트 전체 1~15 순번): '~에 따르면'으로 시작하지 말고 "
+                   "'윗글의 ~은 ~한다'처럼 주어를 바로 세운다. '~본다'는 '~한다/~로 이해한다/~라는 입장이다'로 바꾸고, "
+                   "'곧/직접/그대로/쪽/걸리다/빠지다/남는다/숙제' 같은 구어는 '즉/전적으로/측면/충족하지 못하다/"
+                   "해결되지 않는다' 같은 문어로 바꾼다. 세트 전체에서 2개 이하.")
+    if out and m["opt_real_markers"] < 2:
+        out.append("기출 선지 문어체 표지가 부족하다: '~적인', '~을 위해', '~때문에', '~할 수 있다', '~로 인해', '및', "
+                   "지문 용어의 작은따옴표 인용, '~는 것은 아니다'를 고쳐 쓰는 선지에 자연스럽게 섞는다. "
+                   "선지 뜻은 바꾸지 않는다.")
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("file", type=Path)
     ap.add_argument("--json", action="store_true", help="지표를 JSON으로 출력")
+    ap.add_argument("--passage-only", action="store_true", help="선지 문체 검사를 건너뛴다(지문만 쓴 단계)")
     a = ap.parse_args(argv)
     passage = parse_mc_markdown(a.file)["passage"]
     if not passage:
@@ -95,12 +135,20 @@ def main(argv=None) -> int:
         return 2
     m = style_metrics(passage)
     fails = evaluate(m)
+    line = " ".join(f"{k}={m[k]}" for k in THRESHOLDS)
+    tips = advice(m)
+    choices = [c for q in parse_mc_markdown(a.file)["questions"] for c in q["choices"]]
+    if choices and not a.passage_only:
+        om = option_metrics(choices)
+        fails += evaluate(om, OPT_THRESHOLDS)
+        m.update(om)
+        line += " " + " ".join(f"{k}={om[k]}" for k in OPT_THRESHOLDS)
+        tips += option_advice(om)
     if a.json:
         print(json.dumps({**m, "fails": fails}, ensure_ascii=False))
-    line = " ".join(f"{k}={m[k]}" for k in THRESHOLDS)
     if fails:
         print(f"style-profile FAIL {line}", file=sys.stderr)
-        for s in advice(m):
+        for s in tips:
             print(f"  - {s}", file=sys.stderr)
         return 1
     if not a.json:

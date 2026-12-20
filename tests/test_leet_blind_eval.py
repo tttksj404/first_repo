@@ -20,8 +20,13 @@ from leet_option_profile import extract_obj, fix_targets
 from leet_option_profile import profile as option_profile
 from leet_quality_critic import extract as extract_critic
 from leet_solve_gate import evaluate, extract_answers, render_masked
+from leet_style_profile import (
+    OPT_THRESHOLDS,
+    option_advice,
+    option_metrics,
+    style_metrics,
+)
 from leet_style_profile import evaluate as style_evaluate
-from leet_style_profile import style_metrics
 
 VERBAL_MC = """---
 quiz-title: "LEET 언어 Day1 - 테스트"
@@ -207,6 +212,21 @@ class StyleProfileTests(unittest.TestCase):
         m = style_metrics(text)
         self.assertGreaterEqual(m["cliches"], 2)
         self.assertIn("cliches", {f.split("=")[0] for f in style_evaluate(m)})
+
+    def test_colloquial_options_fail(self) -> None:
+        bad = ["시간 쪽 요건에서 걸리는 가설은 숙제로 남는다.", "윗글에 따르면 근거 쪽이 더 강하다고 본다.",
+               "진동수만으로 곧 설명된다고 본다.", "갑은 직접 관찰한 결과를 그대로 받아들인다."] + ["이 가설은 실험으로 확인되었다."] * 11
+        m = option_metrics(bad)
+        self.assertGreater(m["opt_gen_markers"], 2)
+        self.assertEqual(style_evaluate(m, OPT_THRESHOLDS), ["opt_gen_markers=4 (≤2)"])
+        self.assertTrue(option_advice(m))
+
+    def test_written_options_pass(self) -> None:
+        good = ["'투사' 개념은 인과적 필연성을 정신의 습관으로 설명하기 위해 도입된 것이다.",
+                "인과 관계에 대한 판단은 관찰된 규칙성 때문에 정당화될 수 있다."] + ["흄은 필연적 연결의 인상을 부정한다."] * 13
+        m = option_metrics(good)
+        self.assertEqual(style_evaluate(m, OPT_THRESHOLDS), [])
+        self.assertGreaterEqual(m["opt_real_markers"], 2)
 
 
 if __name__ == "__main__":
