@@ -10,6 +10,12 @@ from .config import CBT_DIR, WEEKDAY_CBT_TYPE, REPO
 log = logging.getLogger('leet_nightly')
 
 CLAUDE_BIN = Path.home() / '.local' / 'bin' / 'claude'
+# /generate-leet 실측: v6 1세트 $1.5~1.6·5~11분, v7.1(Opus 풀이·비평 게이트) $2.8~3.6·최대 30분.
+# 구 한도($1.0 / 600초)로는 중간에 잘린다.
+CBT_MAX_BUDGET_USD = os.environ.get('LEET_CBT_MAX_BUDGET_USD', '5.0')
+CBT_TIMEOUT_SEC = int(os.environ.get('LEET_CBT_TIMEOUT_SEC', '3000'))
+# 생성 모델: 헤드리스 기본값(claude-opus-4-8)보다 Opus 5.5가 블라인드 판정에서 기출 근접도 4.3→6.7/10 (2026-12-20)
+CBT_MODEL = os.environ.get('LEET_CBT_MODEL', 'claude-opus-5-5')
 
 
 def generate_daily_cbt(tomorrow: date, error_analysis: dict) -> str | None:
@@ -31,9 +37,10 @@ def generate_daily_cbt(tomorrow: date, error_analysis: dict) -> str | None:
     cmd = [
         str(CLAUDE_BIN),
         '-p',                              # non-interactive print mode
+        '--model', CBT_MODEL,
         '--dangerously-skip-permissions',   # nightly 자동화이므로 권한 스킵
         '--no-session-persistence',         # 세션 저장 불필요
-        '--max-budget-usd', '1.0',         # 안전장치: 최대 $1
+        '--max-budget-usd', CBT_MAX_BUDGET_USD,  # v7.1 실측 $2.8~3.6 (2026-12-20)
         prompt_parts[0],
     ]
 
@@ -49,7 +56,7 @@ def generate_daily_cbt(tomorrow: date, error_analysis: dict) -> str | None:
             cwd=str(REPO),
             env=env,
             capture_output=True, text=True,
-            timeout=600,  # Claude Code: 웹검색+생성+검증까지 최대 10분
+            timeout=CBT_TIMEOUT_SEC,  # 기출 예시 로드 + 측정 + Opus 풀이·비평 게이트
         )
         if result.returncode == 0:
             # 새로 생성된 파일 찾기
@@ -68,7 +75,7 @@ def generate_daily_cbt(tomorrow: date, error_analysis: dict) -> str | None:
             log.error(f"Claude Code exit {result.returncode}: {result.stderr[:300]}")
             print(f"[WARN] CBT generation failed: {result.stderr[:200]}")
     except subprocess.TimeoutExpired:
-        log.error("CBT generation timed out (600s)")
+        log.error(f"CBT generation timed out ({CBT_TIMEOUT_SEC}s)")
         print("[WARN] CBT generation timed out")
     except FileNotFoundError:
         log.error(f"Claude CLI not found at {CLAUDE_BIN}")

@@ -29,6 +29,7 @@ from scripts.leet_official_textify import (
     format_hwp_picture_ocr_lines,
     format_exam_lines,
     is_supported_official_source,
+    parse_vision_ocr_output,
 )
 
 
@@ -622,6 +623,73 @@ class LeetOfficialTextifyTests(unittest.TestCase):
             self.assertTrue(first.changed)
             self.assertFalse(second.changed)
             self.assertIn("# 2010_LEET_언어이해(홀수형)", output_path.read_text(encoding="utf-8"))
+
+    def test_maps_korean_named_official_tree(self) -> None:
+        with tempfile.TemporaryDirectory() as tempdir:
+            vault_root = Path(tempdir)
+            source_path = (
+                vault_root
+                / "02. Resources/LEET/00. 기출 PDF (원본)/2027학년도 언어이해 문제 및 정답/2027_LEET_언어이해.pdf"
+            )
+            source_path.parent.mkdir(parents=True, exist_ok=True)
+            source_path.write_text("placeholder", encoding="utf-8")
+
+            self.assertTrue(is_supported_official_source(source_path, vault_root))
+            self.assertEqual(
+                derive_official_output_path(source_path, vault_root),
+                vault_root
+                / "02. Resources/LEET/01. 기출 텍스트화/2027학년도 언어이해 문제 및 정답/2027_LEET_언어이해.md",
+            )
+
+    def test_parse_vision_ocr_output_splits_indented_paragraphs_only(self) -> None:
+        raw = "\n".join([
+            "<<COLUMN 0>>",
+            "0.204\t[1~3] 다음 글을 읽고 물음에 답하시오.",
+            "0.250\t첫 문단의 첫 줄이다. 들여쓰기가 있다",
+            "0.227\t첫 문단의 둘째 줄이다.",
+            "0.250\t둘째 문단의 첫 줄이다.",
+            "0.227\t① 선지의 첫 줄이 길게 이어지고",
+            "0.270\t선지의 둘째 줄이다.",
+            "<<COLUMN 1>>",
+            "0.053\t오른쪽 단의 문장이다.",
+            "15",
+        ])
+        lines = parse_vision_ocr_output(raw)
+        self.assertEqual(
+            lines,
+            [
+                "[1~3] 다음 글을 읽고 물음에 답하시오.",
+                "첫 문단의 첫 줄이다. 들여쓰기가 있다",
+                "첫 문단의 둘째 줄이다.",
+                "",
+                "둘째 문단의 첫 줄이다.",
+                "① 선지의 첫 줄이 길게 이어지고",
+                "선지의 둘째 줄이다.",
+                "",
+                "오른쪽 단의 문장이다.",
+                "",
+            ],
+        )
+
+    def test_format_pdf_text_falls_back_to_ocr_without_text_layer(self) -> None:
+        import scripts.leet_official_textify as T
+
+        class FakePdf:
+            pages = [object(), object()]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        with mock.patch.object(T.pdfplumber, "open", return_value=FakePdf()), \
+                mock.patch.object(T, "extract_page_lines", return_value=[]), \
+                mock.patch.object(T, "ocr_pdf_lines", return_value=["1. 다음 글에 대한 분석으로 옳은 것은?", "① 가", "② 나"]) as ocr:
+            text = T.format_pdf_text(Path("dummy.pdf"))
+        ocr.assert_called_once()
+        self.assertIn("1. 다음 글에 대한 분석으로 옳은 것은?", text)
+        self.assertIn("② 나", text)
 
 
 if __name__ == "__main__":

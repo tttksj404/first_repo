@@ -5,6 +5,7 @@ import argparse
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 import zlib
@@ -35,6 +36,9 @@ else:
 DEFAULT_VAULT_ROOT = Path("/Users/tttksj/Library/Mobile Documents/iCloud~md~obsidian/Documents/note")
 OFFICIAL_PAST_EXAMS_REL = Path("02. Resources/LEET/00. Official_Past_Exams")
 OFFICIAL_TEXTIFIED_REL = Path("02. Resources/LEET/01. Official_Textified")
+# The live vault renamed both trees to Korean; prefer whichever exists.
+OFFICIAL_PAST_EXAMS_REL_KO = Path("02. Resources/LEET/00. 기출 PDF (원본)")
+OFFICIAL_TEXTIFIED_REL_KO = Path("02. Resources/LEET/01. 기출 텍스트화")
 SUPPORTED_SOURCE_SUFFIXES = {".pdf", ".hwp"}
 QUESTION_RE = re.compile(r"^\d+\.\s")
 RANGE_RE = re.compile(r"^\[\d+(?:~\d+)?\]\s")
@@ -57,6 +61,11 @@ PLACEHOLDER_BY_TAG = {
     "TableControl": "<표>",
     "GShapeObjectControl": "<그림>",
 }
+PDF_OCR_MIN_CHARS_PER_PAGE = 40
+PDF_OCR_DPI = 250
+PDF_OCR_PARAGRAPH_INDENT = 0.012
+VISION_OCR_SOURCE = Path(__file__).with_name("leet_vision_ocr.swift")
+VISION_OCR_CACHE = Path.home() / ".cache" / "leet_vision_ocr" / "leet_vision_ocr"
 PICTURE_OCR_MIN_VISIBLE_CHARS = 12
 PICTURE_OCR_MAX_LINES = 8
 PICTURE_OCR_PREFIX = "◦ OCR: "
@@ -96,11 +105,17 @@ class HwpPictureAsset:
 
 
 def official_past_exams_root(vault_root: Path) -> Path:
+    if not (vault_root / OFFICIAL_PAST_EXAMS_REL).exists() and (vault_root / OFFICIAL_PAST_EXAMS_REL_KO).exists():
+        return vault_root / OFFICIAL_PAST_EXAMS_REL_KO
     return vault_root / OFFICIAL_PAST_EXAMS_REL
 
 
 def official_textified_root(vault_root: Path, override_root: Path | None = None) -> Path:
-    return override_root or (vault_root / OFFICIAL_TEXTIFIED_REL)
+    if override_root:
+        return override_root
+    if official_past_exams_root(vault_root).name == OFFICIAL_PAST_EXAMS_REL_KO.name:
+        return vault_root / OFFICIAL_TEXTIFIED_REL_KO
+    return vault_root / OFFICIAL_TEXTIFIED_REL
 
 
 def official_relative_source_path(source_path: Path, vault_root: Path) -> Path | None:
@@ -478,12 +493,102 @@ def format_exam_lines(lines: Iterable[str]) -> str:
     return "\n".join(cleaned).strip() + "\n"
 
 
+def vision_ocr_binary() -> Path | None:
+    """Compile (once, cached) the macOS Vision OCR helper; None when unavailable."""
+    if sys.platform != "darwin" or not VISION_OCR_SOURCE.exists():
+        return None
+    binary = VISION_OCR_CACHE
+    if binary.exists() and binary.stat().st_mtime >= VISION_OCR_SOURCE.stat().st_mtime:
+        return binary
+    if not shutil.which("swiftc"):
+        return None
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(
+        ["swiftc", "-O", str(VISION_OCR_SOURCE), "-o", str(binary)],
+        capture_output=True,
+        text=True,
+    )
+    return binary if result.returncode == 0 and binary.exists() else None
+
+
+def parse_vision_ocr_output(raw: str) -> list[str]:
+    """Turn helper output ("<<COLUMN n>>" blocks of "minX\\ttext") into exam lines.
+
+    A body line indented past the column's usual left edge starts a new paragraph, so a
+    blank line is inserted before it (format_exam_lines treats blanks as paragraph breaks).
+    Indented continuation lines of choices / <보기> items are left alone.
+    """
+    columns: list[list[tuple[float, str]]] = []
+    for raw_line in raw.splitlines():
+        if raw_line.startswith("<<COLUMN"):
+            columns.append([])
+            continue
+        x_text, sep, text = raw_line.partition("\t")
+        if not sep or not text.strip():
+            continue
+        try:
+            x = float(x_text)
+        except ValueError:
+            continue
+        if not columns:
+            columns.append([])
+        columns[-1].append((x, text.strip()))
+
+    lines: list[str] = []
+    for column in columns:
+        if not column:
+            continue
+        buckets: dict[float, int] = {}
+        for x, _ in column:
+            buckets[round(x, 2)] = buckets.get(round(x, 2), 0) + 1
+        base = max(buckets.items(), key=lambda item: (item[1], -item[0]))[0]
+        previous_kind = "blank"
+        for x, text in column:
+            if NOISE_LINE_RE.match(text):
+                continue
+            kind = line_kind(normalize_line_text(text))
+            indented = x - base > PDF_OCR_PARAGRAPH_INDENT
+            if kind == "paragraph" and indented and previous_kind == "paragraph" and lines and lines[-1] != "":
+                lines.append("")
+            lines.append(text)
+            if kind != "paragraph" or not indented or previous_kind not in {"choice", "bogi_item"}:
+                previous_kind = kind
+        lines.append("")
+    return lines
+
+
+def ocr_pdf_lines(pdf_path: Path) -> list[str] | None:
+    """OCR fallback for PDFs without a text layer (e.g. outlined-glyph official exams)."""
+    binary = vision_ocr_binary()
+    if binary is None or not shutil.which("pdftoppm"):
+        return None
+    page_lines: list[str] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            ["pdftoppm", "-r", str(PDF_OCR_DPI), "-png", str(pdf_path), str(Path(tmp) / "page")],
+            check=True,
+            capture_output=True,
+        )
+        for png in sorted(Path(tmp).glob("page-*.png")):
+            result = subprocess.run([str(binary), str(png)], capture_output=True, text=True)
+            if result.returncode != 0:
+                return None
+            page_lines.extend(parse_vision_ocr_output(result.stdout))
+    return page_lines
+
+
 def format_pdf_text(pdf_path: Path) -> str:
     page_lines: list[str] = []
     with pdfplumber.open(pdf_path) as pdf:
+        page_count = len(pdf.pages)
         for page in pdf.pages:
             page_lines.extend(extract_page_lines(page))
             page_lines.append("")
+    visible = sum(visible_char_count(line) for line in page_lines)
+    if visible < PDF_OCR_MIN_CHARS_PER_PAGE * max(1, page_count):
+        ocr_lines = ocr_pdf_lines(pdf_path)
+        if ocr_lines:
+            page_lines = ocr_lines
     return format_exam_lines(page_lines)
 
 
