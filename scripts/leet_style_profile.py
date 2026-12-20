@@ -9,7 +9,7 @@
   register    '또한', '~적인', '할 수 있', '~고 있', '에 대한', 복수 '들' 1000자당 합
               기출 p10/p50 = 4.2/8.6, 생성 v8 = 4.5~6.2
 
-통과선(기출 최근 60지문 중 약 3/4 통과): sent_len ≥ 46, claudeisms ≤ 2.5, register ≥ 4.0
+통과선: sent_len ≥ 46, claudeisms ≤ 2.5, register ≥ 4.0, cliches ≤ 1
 종료 코드: 0 통과, 1 미달(stderr에 고칠 방향).
 """
 from __future__ import annotations
@@ -26,7 +26,12 @@ from leet_blind_eval import parse_mc_markdown
 CLAUDEISMS = {"는다.": r"는다\.", "본다": r"본다", "다만": r"다만", "가/이 아니라": r"[가이]아니라"}
 REGISTER = {"또한": r"또한", "~적인": r"적인", "할 수 있": r"할수있", "~고 있": r"고있",
             "에 대한": r"에대한", "복수 들": r"들[을이에은의과]"}
-THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0)}
+# 기출 최근 지문의 3% 이하에만 나오는데 v8/v8.1 생성 지문에는 17~33% 나온 상투구·당위형 결말.
+# 지문 단독 블라인드 판정에서 판정자가 생성물의 결정적 근거로 인용한 표현들이다(2026-12-20).
+CLICHES = {"~할 필요가 있다": r"필요가있다", "고려되어야": r"고려되어야", "~로 꼽힌다": r"꼽히|꼽힌",
+           "활발하게": r"활발하게", "알려져 있다": r"알려져있", "곧장": r"곧장", "핵심은": r"핵심은",
+           "주목할 만하다": r"주목할만", "흥미로운 점": r"흥미로운점", "바람직하다": r"바람직하"}
+THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0), "cliches": ("max", 1)}
 
 
 def norm(text: str) -> str:
@@ -39,6 +44,7 @@ def style_metrics(passage: str) -> dict:
     sents = [s for s in re.split(r"(?<=다)\.", t) if len(s) > 3]
     counts_c = {k: len(re.findall(p, t)) for k, p in CLAUDEISMS.items()}
     counts_r = {k: len(re.findall(p, t)) for k, p in REGISTER.items()}
+    counts_x = {k: len(re.findall(p, t)) for k, p in CLICHES.items()}
     return {
         "chars": len(t),
         "sentences": len(sents),
@@ -47,6 +53,8 @@ def style_metrics(passage: str) -> dict:
         "register": round(sum(counts_r.values()) / n * 1000, 2),
         "claudeism_counts": counts_c,
         "register_counts": counts_r,
+        "cliches": sum(counts_x.values()),
+        "cliche_counts": {k: v for k, v in counts_x.items() if v},
     }
 
 
@@ -70,6 +78,9 @@ def advice(m: dict) -> list[str]:
     if m["register"] < THRESHOLDS["register"][1]:
         out.append("기출 문어체 표지가 부족하다: '또한', '~적인', '~할 수 있다', '~하고 있다', '~에 대한', 복수 '~들'을 자연스럽게 "
                    "섞는다(1,550자에 합계 9~13회).")
+    if m["cliches"] > THRESHOLDS["cliches"][1]:
+        out.append(f"상투구·당위형 결말 {m['cliche_counts']}: 지우거나 구체적 진술로 바꾼다. 마지막 문단은 '~할 필요가 있다/"
+                   "고려되어야 한다'로 정리하지 말고 남은 쟁점이나 한 가지 구분을 제시하며 끝낸다.")
     return out
 
 

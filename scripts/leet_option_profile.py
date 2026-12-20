@@ -40,8 +40,12 @@ CODER_PROMPT = """너는 LEET 언어이해 문항 구조 분석가다. 아래 �
 - surface: 선지 문구와 지문 문구의 거리. "복사"(지문 어구를 거의 그대로), "재진술"(같은 뜻을 다른 말로), "추상화"(지문 내용을 한 단계 일반화·개념화해 지문에 그 문구가 없음)
 - steps: 판정에 필요한 추론 단계 수 (0=문장 대조, 1=한 번 추론, 2=이상)
 - lure: 오답의 매력도 1~5 (잘 준비된 수험생 기준, 5=정답처럼 보임). 정답은 null
-마지막에 set_notes에 이 세트에서 문단들이 어떻게 이어지는지(각 문단의 역할과 앞 문단과의 연결 장치)를 한 줄씩 적는다.
-출력은 JSON 하나: {"answers":[..3개],"options":[{...}x15],"paragraphs":[{"n":1,"role":"..","link":".."},...]}
+- flip: 오답이면, 지문의 한 진술에서 단어 하나나 관계 하나(방향·비례·긍부정·주체·기제)만 맞바꿔 만들 수 있는 형태인가 (true/false). 정답은 null
+마지막에 paragraphs에 각 문단의 역할과 앞 문단과의 연결 장치를 적는다.
+세트 전체에 대해 아래 두 값도 매긴다.
+- symmetry: 지문·문항 구성이 얼마나 대칭적이고 균질한가 1~5. 예: 견해마다 같은 속성 칸(장점 하나, 한계 하나)을 똑같이 채움, 문단마다 같은 전개 패턴 반복, 선지가 쌍으로 대칭. 5=템플릿처럼 정형적
+- familiarity: 소재와 전개가 교과서·개론서의 표준 서사를 그대로 따르는 정도 1~5. 5=개론서 한 절을 표준 순서대로 요약한 것, 1=특정 연구 문헌의 세부 쟁점을 발췌한 것
+출력은 JSON 하나: {"answers":[..3개],"options":[{...}x15],"paragraphs":[{"n":1,"role":"..","link":".."},...],"symmetry":n,"familiarity":n}
 """
 
 THRESHOLDS = {
@@ -93,6 +97,9 @@ def profile(coded: dict) -> dict:
         "strong_lures": sum(1 for o in wrong if isinstance(o.get("lure"), (int, float)) and o["lure"] >= 4),
         "abstracted": sum(1 for o in opts if o.get("surface") == "추상화"),
         "multi_loc_ok": sum(1 for o in right if len(o.get("loc") or []) >= 2),
+        "flip_wrong": sum(1 for o in wrong if o.get("flip") is True),
+        "symmetry": coded.get("symmetry") or 0,
+        "familiarity": coded.get("familiarity") or 0,
         "n_options": len(opts),
     }
 

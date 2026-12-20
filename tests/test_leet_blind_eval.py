@@ -200,6 +200,14 @@ class StyleProfileTests(unittest.TestCase):
         m = style_metrics(text)
         self.assertEqual(style_evaluate(m), [], m)
 
+    def test_cliche_endings_fail(self) -> None:
+        base = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. ") * 4
+        text = base + "이 문제는 가장 심각한 문제 가운데 하나로 꼽히며 앞으로 함께 고려되어야 할 필요가 있다."
+        m = style_metrics(text)
+        self.assertGreaterEqual(m["cliches"], 2)
+        self.assertIn("cliches", {f.split("=")[0] for f in style_evaluate(m)})
+
 
 if __name__ == "__main__":
     unittest.main()
