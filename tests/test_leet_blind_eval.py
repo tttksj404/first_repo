@@ -15,8 +15,13 @@ from leet_blind_eval import (
     render_reasoning_item,
     render_verbal_set,
 )
+from leet_option_profile import evaluate as profile_evaluate
+from leet_option_profile import extract_obj, fix_targets
+from leet_option_profile import profile as option_profile
 from leet_quality_critic import extract as extract_critic
 from leet_solve_gate import evaluate, extract_answers, render_masked
+from leet_style_profile import evaluate as style_evaluate
+from leet_style_profile import style_metrics
 
 VERBAL_MC = """---
 quiz-title: "LEET 언어 Day1 - 테스트"
@@ -144,6 +149,56 @@ class CriticTests(unittest.TestCase):
         self.assertEqual(d["leet_likeness"], 4)
         self.assertEqual(d["fixes"][0]["target"], "문항 1")
         self.assertIsNone(extract_critic("no json here"))
+
+
+class OptionProfileTests(unittest.TestCase):
+    @staticmethod
+    def coded(step0: int, copy: int, lures: int, abstracted: int, multi: int) -> dict:
+        opts = []
+        for i in range(12):
+            opts.append({"q": i // 4 + 1, "opt": i % 4 + 1, "correct": False, "op": "주체바꿈",
+                         "steps": 0 if i < step0 else 1,
+                         "surface": "복사" if i < copy else ("추상화" if i < copy + abstracted else "재진술"),
+                         "lure": 4 if i < lures else 3, "loc": [1]})
+        for q in range(3):
+            opts.append({"q": q + 1, "opt": 5, "correct": True, "op": "정답", "steps": 1,
+                         "surface": "재진술", "lure": None, "loc": [1, 3] if q < multi else [2]})
+        return {"options": opts}
+
+    def test_real_like_profile_passes(self) -> None:
+        prof = option_profile(self.coded(step0=1, copy=0, lures=2, abstracted=6, multi=2))
+        self.assertEqual(prof["step0_wrong"], 1)
+        self.assertEqual(prof["multi_loc_ok"], 2)
+        self.assertEqual(profile_evaluate(prof), [])
+
+    def test_generated_like_profile_fails_with_targets(self) -> None:
+        c = self.coded(step0=5, copy=3, lures=0, abstracted=2, multi=0)
+        fails = profile_evaluate(option_profile(c))
+        self.assertEqual({f.split("=")[0] for f in fails},
+                         {"step0_wrong", "copy_wrong", "strong_lures", "abstracted", "multi_loc_ok"})
+        targets = fix_targets(c)
+        self.assertTrue(any("문장 대조로 바로 소거됨" in t["why"] for t in targets))
+        self.assertTrue(all(t["q"] for t in targets))
+
+    def test_extract_obj_from_fenced_output(self) -> None:
+        self.assertEqual(extract_obj('```json\n{"options": [{"q": 1}]}\n```')["options"][0]["q"], 1)
+        self.assertIsNone(extract_obj("no json"))
+
+
+class StyleProfileTests(unittest.TestCase):
+    def test_short_claude_style_fails(self) -> None:
+        text = "학자는 그렇게 본다. 다만 반론이 있다. 이는 원인이 아니라 결과다. 그는 이를 거부한다. " * 8
+        m = style_metrics(text)
+        self.assertLess(m["sent_len"], 46)
+        self.assertGreater(m["claudeisms"], 2.5)
+        self.assertEqual({f.split("=")[0] for f in style_evaluate(m)}, {"sent_len", "claudeisms", "register"})
+
+    def test_leet_register_passes(self) -> None:
+        text = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. 또한 이들은 규범의 정당성을 "
+                "절차적인 요건에 대한 충족 여부로 판단할 수 있다는 점을 강조하였다. ") * 4
+        m = style_metrics(text)
+        self.assertEqual(style_evaluate(m), [], m)
 
 
 if __name__ == "__main__":

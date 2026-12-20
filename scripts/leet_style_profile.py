@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""LEET 언어이해 지문 문체 게이트 (LLM 호출 없음).
+
+실제 기출 언어이해 지문 211개(2009~2027, 최근 2022~2027은 60개)와 생성 지문 23개를 문자 n-그램으로
+분류하면 교차검증 AUC가 0.999였다. 차이를 만드는 지표는 해석이 가능한 몇 개로 줄일 수 있다.
+
+  sent_len    문장 평균 길이(공백 제외 글자)      기출 최근 p10/p50 = 47/58, 생성 v8 = 39~43
+  claudeisms  '~는다.', '본다', '다만', '가/이 아니라' 1000자당 합   기출 p50/p90 = 0.7/2.4, 생성 v8 = 5.9~8.4
+  register    '또한', '~적인', '할 수 있', '~고 있', '에 대한', 복수 '들' 1000자당 합
+              기출 p10/p50 = 4.2/8.6, 생성 v8 = 4.5~6.2
+
+통과선(기출 최근 60지문 중 약 3/4 통과): sent_len ≥ 46, claudeisms ≤ 2.5, register ≥ 4.0
+종료 코드: 0 통과, 1 미달(stderr에 고칠 방향).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from leet_blind_eval import parse_mc_markdown
+
+CLAUDEISMS = {"는다.": r"는다\.", "본다": r"본다", "다만": r"다만", "가/이 아니라": r"[가이]아니라"}
+REGISTER = {"또한": r"또한", "~적인": r"적인", "할 수 있": r"할수있", "~고 있": r"고있",
+            "에 대한": r"에대한", "복수 들": r"들[을이에은의과]"}
+THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0)}
+
+
+def norm(text: str) -> str:
+    return re.sub(r"\s+", "", text)
+
+
+def style_metrics(passage: str) -> dict:
+    t = norm(passage)
+    n = max(1, len(t))
+    sents = [s for s in re.split(r"(?<=다)\.", t) if len(s) > 3]
+    counts_c = {k: len(re.findall(p, t)) for k, p in CLAUDEISMS.items()}
+    counts_r = {k: len(re.findall(p, t)) for k, p in REGISTER.items()}
+    return {
+        "chars": len(t),
+        "sentences": len(sents),
+        "sent_len": round(len(t) / max(1, len(sents)), 1),
+        "claudeisms": round(sum(counts_c.values()) / n * 1000, 2),
+        "register": round(sum(counts_r.values()) / n * 1000, 2),
+        "claudeism_counts": counts_c,
+        "register_counts": counts_r,
+    }
+
+
+def evaluate(m: dict) -> list[str]:
+    fails = []
+    for k, (kind, v) in THRESHOLDS.items():
+        if (kind == "min" and m[k] < v) or (kind == "max" and m[k] > v):
+            fails.append(f"{k}={m[k]} ({'≥' if kind == 'min' else '≤'}{v})")
+    return fails
+
+
+def advice(m: dict) -> list[str]:
+    out = []
+    if m["sent_len"] < THRESHOLDS["sent_len"][1]:
+        out.append(f"문장 {m['sentences']}개 평균 {m['sent_len']}자: 짧은 문장 두셋을 연결어미(-며, -고, -는데, -므로, -어서)로 묶어 "
+                   "평균 55~60자로 늘린다. 문장 수는 지문 1,550자 기준 26~30개.")
+    if m["claudeisms"] > THRESHOLDS["claudeisms"][1]:
+        top = {k: v for k, v in m["claudeism_counts"].items() if v}
+        out.append(f"생성 문체 표지 {top}: '~는다.'는 '~한다/~이다'나 '~하고 있다'로, '~라고 본다'는 '~라고 주장한다/~로 이해한다/"
+                   "~라는 입장이다'로, '다만'은 '그러나/물론 ~지만'으로, 'A가 아니라 B'는 대부분 평서로 바꾼다. 각각 지문당 1회 이하.")
+    if m["register"] < THRESHOLDS["register"][1]:
+        out.append("기출 문어체 표지가 부족하다: '또한', '~적인', '~할 수 있다', '~하고 있다', '~에 대한', 복수 '~들'을 자연스럽게 "
+                   "섞는다(1,550자에 합계 9~13회).")
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("file", type=Path)
+    ap.add_argument("--json", action="store_true", help="지표를 JSON으로 출력")
+    a = ap.parse_args(argv)
+    passage = parse_mc_markdown(a.file)["passage"]
+    if not passage:
+        print("style-profile ERROR: 본문을 찾지 못함", file=sys.stderr)
+        return 2
+    m = style_metrics(passage)
+    fails = evaluate(m)
+    if a.json:
+        print(json.dumps({**m, "fails": fails}, ensure_ascii=False))
+    line = " ".join(f"{k}={m[k]}" for k in THRESHOLDS)
+    if fails:
+        print(f"style-profile FAIL {line}", file=sys.stderr)
+        for s in advice(m):
+            print(f"  - {s}", file=sys.stderr)
+        return 1
+    if not a.json:
+        print(f"style-profile PASS {line}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
