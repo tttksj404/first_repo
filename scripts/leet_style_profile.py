@@ -31,6 +31,10 @@ REGISTER = {"또한": r"또한", "~적인": r"적인", "할 수 있": r"할수�
 CLICHES = {"~할 필요가 있다": r"필요가있다", "고려되어야": r"고려되어야", "~로 꼽힌다": r"꼽히|꼽힌",
            "활발하게": r"활발하게", "알려져 있다": r"알려져있", "곧장": r"곧장", "핵심은": r"핵심은",
            "주목할 만하다": r"주목할만", "흥미로운 점": r"흥미로운점", "바람직하다": r"바람직하"}
+# 열린 결말: 기출 211지문 중 0~1지문에만 나오고 생성 55지문 중 7~15%에 나오는 '과제 제시형' 표현.
+OPEN_END = {"시험대": r"시험대", "남은 문제/쟁점/과제": r"남[은는](문제|쟁점|과제)", "물음으로 남는다": r"물음[으이]로|물음을남",
+            "열어 둔다/열려 있다": r"열어두|열려있", "시금석": r"시금석"}
+
 # 지문 분포 습관: 기출 201지문(2027 제외)의 1000자당 빈도 분포에서 벗어나는 표지. 상한은 95백분위, 하한은 5백분위다.
 # v9 생성 지문은 '~며,'가 1000자당 3.05회로 기출(0.81, 2027은 1.38)의 2~4배였다. v8.1에서 짧은 문장을 연결어미로
 # 묶으라고 한 지시가 '~며,'로 몰렸다. 벗어난 표지 1개 이하면 통과한다. 기출 201지문 중 188지문(94%)과 2027 기출 10지문
@@ -52,7 +56,7 @@ OPT_REAL_MARKERS = {"~적인/~적으로": r"적[인으]", "~을 위해": r"위�
 # 걸린다. 기출 표지는 최근 기출(2027 세트 평균 2.3개, 절반이 0개)에서 드물어 개정 방향으로만 쓴다.
 OPT_THRESHOLDS = {"opt_gen_markers": ("max", 2)}
 THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0), "cliches": ("max", 1),
-              "habits": ("max", 1)}
+              "habits": ("max", 1), "open_end": ("max", 0)}
 
 
 def norm(text: str) -> str:
@@ -79,6 +83,8 @@ def style_metrics(passage: str) -> dict:
         "register_counts": counts_r,
         "cliches": sum(counts_x.values()),
         "cliche_counts": {k: v for k, v in counts_x.items() if v},
+        "open_end": sum(len(re.findall(p, t)) for p in OPEN_END.values()),
+        "open_end_hits": [k for k, p in OPEN_END.items() if re.search(p, t)],
         "habits": len(habit_out),
         "habit_out": habit_out,
     }
@@ -121,7 +127,10 @@ def advice(m: dict) -> list[str]:
                    "섞는다(1,550자에 합계 9~13회).")
     if m["cliches"] > THRESHOLDS["cliches"][1]:
         out.append(f"상투구·당위형 결말 {m['cliche_counts']}: 지우거나 구체적 진술로 바꾼다. 마지막 문단은 '~할 필요가 있다/"
-                   "고려되어야 한다'로 정리하지 말고 남은 쟁점이나 한 가지 구분을 제시하며 끝낸다.")
+                   "고려되어야 한다'로 정리하지 말고, 앞에서 세운 구분이나 결론을 확정하는 진술로 닫는다.")
+    if m["open_end"] > THRESHOLDS["open_end"][1]:
+        out.append(f"과제 제시형 열린 결말 {m['open_end_hits']}: 기출 211지문에는 거의 없다. '~의 시험대가 된다', "
+                   "'남은 문제다', '물음으로 남는다'를 지우고, 지문의 논지(대비·조건·평가)를 확정하는 문장으로 끝낸다.")
     if m["habits"] > THRESHOLDS["habits"][1]:
         tips = {"~며,": "'-며,'를 '-고', '-는데', '-어/-여', '-하여', '-지만'으로 나누어 바꾼다(지문 전체 3회 이하)",
                 "~않는다.": "'~않는다.'로 끝나는 문장을 '~없다/~아니다/~하지 못한다'나 긍정 서술로 바꾼다(지문당 1회 이하)",

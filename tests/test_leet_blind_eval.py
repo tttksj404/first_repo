@@ -214,6 +214,13 @@ class StyleProfileTests(unittest.TestCase):
         self.assertGreaterEqual(m["cliches"], 2)
         self.assertIn("cliches", {f.split("=")[0] for f in style_evaluate(m)})
 
+    def test_open_ending_fails(self) -> None:
+        base = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. ") * 4
+        m = style_metrics(base + "이 구별이 어디까지 유지되는지는 이론의 시험대가 되며 여전히 물음으로 남는다.")
+        self.assertEqual(m["open_end"], 2)
+        self.assertIn("open_end", {f.split("=")[0] for f in style_evaluate(m)})
+
     def test_meo_connective_habit_flagged(self) -> None:
         sent = "법학자들은 효력의 근거를 국가의 강제력에서 찾았으며, 이 입장은 규범의 정당성을 절차에서 구하였으며, 학계의 지지를 받았다. "
         m = style_metrics(sent * 6)
