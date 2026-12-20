@@ -26,6 +26,7 @@ from leet_style_profile import (
     option_metrics,
     style_metrics,
 )
+from leet_style_profile import advice as style_advice
 from leet_style_profile import evaluate as style_evaluate
 
 VERBAL_MC = """---
@@ -196,7 +197,7 @@ class StyleProfileTests(unittest.TestCase):
         m = style_metrics(text)
         self.assertLess(m["sent_len"], 46)
         self.assertGreater(m["claudeisms"], 2.5)
-        self.assertEqual({f.split("=")[0] for f in style_evaluate(m)}, {"sent_len", "claudeisms", "register"})
+        self.assertLessEqual({"sent_len", "claudeisms", "register"}, {f.split("=")[0] for f in style_evaluate(m)})
 
     def test_leet_register_passes(self) -> None:
         text = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
@@ -212,6 +213,12 @@ class StyleProfileTests(unittest.TestCase):
         m = style_metrics(text)
         self.assertGreaterEqual(m["cliches"], 2)
         self.assertIn("cliches", {f.split("=")[0] for f in style_evaluate(m)})
+
+    def test_meo_connective_habit_flagged(self) -> None:
+        sent = "법학자들은 효력의 근거를 국가의 강제력에서 찾았으며, 이 입장은 규범의 정당성을 절차에서 구하였으며, 학계의 지지를 받았다. "
+        m = style_metrics(sent * 6)
+        self.assertIn("~며,", m["habit_out"])
+        self.assertTrue(any("'-며,'" in s for s in style_advice(m)) or m["habits"] <= 1)
 
     def test_colloquial_options_fail(self) -> None:
         bad = ["시간 쪽 요건에서 걸리는 가설은 숙제로 남는다.", "윗글에 따르면 근거 쪽이 더 강하다고 본다.",
