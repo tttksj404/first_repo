@@ -20,6 +20,8 @@ from leet_option_profile import extract_obj, fix_targets
 from leet_option_profile import profile as option_profile
 from leet_quality_critic import extract as extract_critic
 from leet_solve_gate import evaluate, extract_answers, render_masked
+from leet_source_audit import evaluate as audit_evaluate
+from leet_source_audit import find_source
 from leet_style_profile import (
     OPT_THRESHOLDS,
     option_advice,
@@ -241,6 +243,23 @@ class StyleProfileTests(unittest.TestCase):
         m = option_metrics(good)
         self.assertEqual(style_evaluate(m, OPT_THRESHOLDS), [])
         self.assertGreaterEqual(m["opt_real_markers"], 2)
+
+
+
+class SourceAuditTests(unittest.TestCase):
+    def test_unsupported_and_connectors_fail(self) -> None:
+        fails = audit_evaluate({"counts": {"supported": 20, "connector": 5, "unsupported": 2, "distorted": 0}})
+        self.assertEqual(fails, ["unsupported=2 (=0)", "connector=5 (≤3)"])
+
+    def test_clean_audit_passes(self) -> None:
+        self.assertEqual(audit_evaluate({"counts": {"supported": 26, "connector": 2, "unsupported": 0, "distorted": 0}}), [])
+
+    def test_find_source_by_day(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "Day81_선거구.md"
+            src.write_text("원문", encoding="utf-8")
+            self.assertEqual(find_source(Path("LEET_언어_Day81_1인1표.md"), Path(d)), src)
+            self.assertIsNone(find_source(Path("LEET_언어_Day99_x.md"), Path(d)))
 
 
 if __name__ == "__main__":
