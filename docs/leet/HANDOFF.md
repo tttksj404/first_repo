@@ -1,0 +1,69 @@
+# LEET 언어이해 생성 파이프라인 인수인계
+
+마지막 갱신: 2026-12-21. 다른 맥에서 이어서 작업할 때 이 파일부터 읽는다.
+
+## 다른 맥(맥북)에서 이어받기
+1. 같은 Apple 계정으로 iCloud Drive와 Obsidian 보관함이 동기화되어 있어야 한다. 기출 텍스트, 원문, 생성 세트, 작업 폴더는 저작권 때문에 git에 없고 iCloud에만 있다.
+   - 기출 텍스트: `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/note/02. Resources/LEET/01. 기출 텍스트화`
+   - 생성 세트·원문: `.../note/01. Areas/LEET-CBT` (원문은 `_sources/`)
+   - 작업 폴더: `~/Library/Mobile Documents/com~apple~CloudDocs/_session_data/leet_2027_quality/`
+2. 레포를 받고 설치 스크립트를 돌린다.
+   ```bash
+   cd ~/first_repo && git pull origin main && tools/leet/install_on_mac.sh
+   ```
+   `generate-leet.md`를 `~/.claude/commands/`에 복사하고, `leet_validate.py`가 iCloud에 있는지 확인하고, 테스트를 돌린다.
+3. 스킬과 스크립트에 `/Users/tttksj/first_repo` 절대경로가 있다. 레포 위치가 다르면 설치 스크립트가 경고한다.
+
+## 작업 후 올리기 (항상)
+작업을 마치면 이 파일의 "다음 작업"을 갱신하고 아래를 실행한다.
+```bash
+tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
+```
+- 로컬 main은 보안 정리로 다시 쓴 origin/main과 공통 이력이 없다. 로컬 main을 그대로 푸시하면 지운 비밀값이 다시 올라간다. 그래서 이 스크립트는 origin/main 기반 워크트리(`~/.leet_sync_worktree`)에 LEET 파일만 복사해 커밋·푸시한다.
+- `~/.claude/commands/generate-leet.md`와 iCloud `leet_validate.py`의 최신본도 레포 사본(`tools/leet/`)으로 함께 올라간다.
+- 맥북에서 고친 뒤 이 맥으로 돌아오면: `git fetch origin && git show origin/main:tools/leet/claude_commands/generate-leet.md > ~/.claude/commands/generate-leet.md`로 스킬을 받고, 바뀐 스크립트는 `git checkout origin/main -- <파일>`로 받는다.
+
+## 구성
+| 파일 | 역할 |
+|---|---|
+| `tools/leet/claude_commands/generate-leet.md` | `/generate-leet` 스킬 본문(현재 v9.5) |
+| `tools/leet/leet_validate.py` | 형식 검증기(iCloud 원본의 사본) |
+| `scripts/leet_blind_eval.py` | 블라인드 판정 build/judge/score |
+| `scripts/leet_style_profile.py` | 5a 문체 게이트, 5f 선지 문체 게이트 |
+| `scripts/leet_option_profile.py` | 5e 선지 프로파일 게이트 |
+| `scripts/leet_source_audit.py` | 5g 원문 대조 게이트(2회 독립 감사, explanation 범주 3개까지) |
+| `scripts/leet_structure_gate.py` | 1.2단계 구조 배정(plan)과 5h 구조 게이트(check) |
+| `scripts/data/leet_structure_profile.json` | 기출 60지문 분야별 구조 분포(통계만, 원문 없음) |
+| `scripts/leet_solve_gate.py`, `scripts/leet_quality_critic.py` | 5c 정답 유일성, 5d 비평 |
+
+## 지금까지 확인한 것
+- 판정 모델(Opus 5.5)은 2024~2026 기출을 기억하고 있어서, 오염되지 않은 비교군은 2027 기출뿐이다.
+- 본문 블라인드 판정(지문만, 5회): v9.4b(verify96)가 사전 등록 기준 7개를 모두 통과했다. 생성 71.2 대 2027 기출 67.2, AUC 0.431.
+- 그런데 구조 분석(2022~2027 기출 60지문 vs 생성 27지문)에서 생성 지문은 분야와 상관없이 '통설 비판→평가 확정' 틀 하나로 쓰고 있었다.
+  - 통설비판·대안: 기출 8%, 생성 37%
+  - 서술자 입장주장: 기출 15%, 생성 59%
+  - 평가확정 결말: 기출 22%, 생성 63%
+- 발췌 방식도 기출과 달랐다(기출 원출처 20지문 역추적).
+
+  | 항목 | 기출 | 생성 |
+  |---|---|---|
+  | 출처 | 개론서·원전도 쓰고, 25%는 출처 2~3개를 합침 | 논문 1편만 |
+  | 압축 | 1/4~1/20 | 1/2~1/5 |
+  | 수치 | 70%가 0개 | 70%에 남음 |
+  | 출제자 개념 보충 | 1.8문장 | 0문장 |
+  | 원저자 입장 | 45%가 중립화하거나 다른 입장과 병치 | 그대로 따름 |
+
+- v9.5에서 반영한 것:
+  - 분야별 구조 배정과 5h 구조 게이트
+  - 출처·압축·수치·보충·입장 규칙
+  - 원문 대조 감사의 explanation 범주
+- 상세 근거는 iCloud 작업 폴더의 `struct/FINDINGS.md`, `verify96/RESULT.md`, `diag/DIAGNOSIS.md`에 있다.
+
+## 다음 작업
+1. verify97: v9.5로 새 9세트(Day116~124)를 만들어 아래 둘을 확인한다.
+   - 구조 분포가 기출을 따라가는가(구조 코딩 재실행)
+   - 블라인드 기준이 유지되는가(verify96과 같은 사전 등록 기준)
+   - 작업 폴더 `verify97/`
+2. <보기> 설계 수정: 생성 <보기>의 사례 P~S가 지문 조건에 1:1로 대응한다는 판정자 지적이 있다. 2027 기출 <보기> 13개(`real/verbal_2027_clean.json`)를 코딩해 규칙과 게이트를 만든다.
+3. `cbt_integration._list_cbt_files` 경로 버그: `LEET-CBT/{언어이해,추리논증}/CBT_*.md`를 찾는데, 실제 파일은 `LEET-CBT/LEET_*_Day*.md`다.
+4. 문항 세트 전체(지문+문항) 블라인드 판정은 v9.5 이후 다시 해야 한다.

@@ -1,0 +1,306 @@
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from leet_blind_eval import (
+    auc,
+    extract_json,
+    parse_mc_markdown,
+    render_reasoning_item,
+    render_verbal_set,
+)
+from leet_option_profile import evaluate as profile_evaluate
+from leet_option_profile import extract_obj, fix_targets
+from leet_option_profile import profile as option_profile
+from leet_quality_critic import extract as extract_critic
+from leet_solve_gate import evaluate, extract_answers, render_masked
+from leet_source_audit import evaluate as audit_evaluate
+from leet_source_audit import find_source, merge_audits
+from leet_style_profile import (
+    OPT_THRESHOLDS,
+    option_advice,
+    option_metrics,
+    style_metrics,
+)
+from leet_style_profile import advice as style_advice
+from leet_style_profile import evaluate as style_evaluate
+
+VERBAL_MC = """---
+quiz-title: "LEET 언어 Day1 - 테스트"
+time-limit: 7
+---
+
+# 본문: 테스트 지문
+
+첫 문단이다. ㉠ 개념이 나온다.
+
+둘째 문단이다.
+
+---
+
+# 문제
+
+@mc 1) 윗글의 내용과 일치하지 않는 것은?
+a) 가
+b) 나
+c) 다
+d) 라
+e) 마
+= d
+
+@mc 2) 윗글을 바탕으로 <보기>를 이해한 것으로 가장 적절한 것은?
+
+<보기>
+사례가 있다.
+
+a) 하나
+b) 둘
+c) 셋
+d) 넷
+e) 다섯
+= a
+
+**해설:** 생략
+"""
+
+REASONING_MC = """---
+quiz-title: "LEET 추리 Day1"
+---
+
+# 문제
+
+@mc 1) 다음으로부터 추론한 것으로 옳은 것만을 <보기>에서 있는 대로 고른 것은?
+
+제시문이다.
+
+<보 기>
+ㄱ. 진술 1
+ㄴ. 진술 2
+ㄷ. 진술 3
+
+a) ㄱ
+b) ㄷ
+c) ㄱ, ㄴ
+d) ㄴ, ㄷ
+e) ㄱ, ㄴ, ㄷ
+= c
+"""
+
+
+class BlindEvalTests(unittest.TestCase):
+    def _write(self, text: str) -> Path:
+        tmp = Path(tempfile.mkdtemp()) / "x.md"
+        tmp.write_text(text, encoding="utf-8")
+        return tmp
+
+    def test_parse_verbal_mc_extracts_passage_choices_and_keys(self) -> None:
+        parsed = parse_mc_markdown(self._write(VERBAL_MC))
+        self.assertIn("둘째 문단이다.", parsed["passage"])
+        self.assertEqual([q["answer"] for q in parsed["questions"]], [4, 1])
+        self.assertEqual(parsed["questions"][1]["choices"][4], "다섯")
+        self.assertIn("<보 기>", parsed["questions"][1]["body"])
+
+    def test_render_hides_answers_and_uses_circled_choices(self) -> None:
+        parsed = parse_mc_markdown(self._write(VERBAL_MC))
+        text = render_verbal_set(parsed["passage"].split("\n\n"), parsed["questions"])
+        self.assertIn("④ 라", text)
+        self.assertNotIn("= d", text)
+        self.assertNotIn("해설", text)
+
+    def test_parse_reasoning_mc_keeps_bogi_in_body(self) -> None:
+        parsed = parse_mc_markdown(self._write(REASONING_MC))
+        q = parsed["questions"][0]
+        self.assertEqual(q["answer"], 3)
+        self.assertIn("ㄴ. 진술 2", q["body"])
+        rendered = render_reasoning_item(q["stem"], "제시문이다.", ["ㄱ. 진술 1"], q["choices"])
+        self.assertIn("③ ㄱ, ㄴ", rendered)
+
+    def test_extract_json_takes_last_judgment_object(self) -> None:
+        raw = 'log {"x": 1}\n{"p_real": 30, "scores": {"leet_likeness": 4}, "answers": [{"q": 1, "answer": 2}]}'
+        self.assertEqual(extract_json(raw)["p_real"], 30)
+
+    def test_auc(self) -> None:
+        self.assertEqual(auc([90, 80], [10, 20]), 1.0)
+        self.assertEqual(auc([50], [50]), 0.5)
+        self.assertIsNone(auc([], [1]))
+
+
+class SolveGateTests(unittest.TestCase):
+    def test_evaluate_flags_mismatch_and_ambiguity(self) -> None:
+        rows = evaluate([4, 1, 3], [
+            {"q": 1, "answer": 4},
+            {"q": 2, "answer": 2},
+            {"q": 3, "answer": 3, "ambiguous": True, "defect": "②도 성립"},
+        ])
+        self.assertEqual([r["pass"] for r in rows], [True, False, False])
+
+    def test_extract_answers_and_masked_render(self) -> None:
+        raw = 'noise\n{"answers": [{"q": 1, "answer": 3, "ambiguous": false, "defect": ""}]}'
+        self.assertEqual(extract_answers(raw)[0]["answer"], 3)
+        tmp = Path(tempfile.mkdtemp()) / "r.md"
+        tmp.write_text(REASONING_MC, encoding="utf-8")
+        masked = render_masked(parse_mc_markdown(tmp))
+        self.assertNotIn("= c", masked)
+        self.assertIn("⑤ ㄱ, ㄴ, ㄷ", masked)
+
+
+class CriticTests(unittest.TestCase):
+    def test_extract_critic_json_after_noise(self) -> None:
+        raw = 'thinking...\n{"leet_likeness": 4, "reasoning_demand": 3, "ai_tells": ["일대일 대응"], "fixes": [{"target": "문항 1", "instruction": "보기 ㄴ을 두 전제 결합형으로"}]}\ntrailing'
+        d = extract_critic(raw)
+        self.assertEqual(d["leet_likeness"], 4)
+        self.assertEqual(d["fixes"][0]["target"], "문항 1")
+        self.assertIsNone(extract_critic("no json here"))
+
+
+class OptionProfileTests(unittest.TestCase):
+    @staticmethod
+    def coded(step0: int, copy: int, lures: int, abstracted: int, multi: int) -> dict:
+        opts = []
+        for i in range(12):
+            opts.append({"q": i // 4 + 1, "opt": i % 4 + 1, "correct": False, "op": "주체바꿈",
+                         "steps": 0 if i < step0 else 1,
+                         "surface": "복사" if i < copy else ("추상화" if i < copy + abstracted else "재진술"),
+                         "lure": 4 if i < lures else 3, "loc": [1]})
+        for q in range(3):
+            opts.append({"q": q + 1, "opt": 5, "correct": True, "op": "정답", "steps": 1,
+                         "surface": "재진술", "lure": None, "loc": [1, 3] if q < multi else [2]})
+        return {"options": opts}
+
+    def test_real_like_profile_passes(self) -> None:
+        prof = option_profile(self.coded(step0=1, copy=0, lures=2, abstracted=6, multi=2))
+        self.assertEqual(prof["step0_wrong"], 1)
+        self.assertEqual(prof["multi_loc_ok"], 2)
+        self.assertEqual(profile_evaluate(prof), [])
+
+    def test_generated_like_profile_fails_with_targets(self) -> None:
+        c = self.coded(step0=5, copy=3, lures=0, abstracted=2, multi=0)
+        fails = profile_evaluate(option_profile(c))
+        self.assertEqual({f.split("=")[0] for f in fails},
+                         {"step0_wrong", "copy_wrong", "strong_lures", "abstracted", "multi_loc_ok"})
+        targets = fix_targets(c)
+        self.assertTrue(any("문장 대조로 바로 소거됨" in t["why"] for t in targets))
+        self.assertTrue(all(t["q"] for t in targets))
+
+    def test_extract_obj_from_fenced_output(self) -> None:
+        self.assertEqual(extract_obj('```json\n{"options": [{"q": 1}]}\n```')["options"][0]["q"], 1)
+        self.assertIsNone(extract_obj("no json"))
+
+
+class StyleProfileTests(unittest.TestCase):
+    def test_short_claude_style_fails(self) -> None:
+        text = "학자는 그렇게 본다. 다만 반론이 있다. 이는 원인이 아니라 결과다. 그는 이를 거부한다. " * 8
+        m = style_metrics(text)
+        self.assertLess(m["sent_len"], 46)
+        self.assertGreater(m["claudeisms"], 2.5)
+        self.assertLessEqual({"sent_len", "claudeisms", "register"}, {f.split("=")[0] for f in style_evaluate(m)})
+
+    def test_leet_register_passes(self) -> None:
+        text = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. 또한 이들은 규범의 정당성을 "
+                "절차적인 요건에 대한 충족 여부로 판단할 수 있다는 점을 강조하였다. ") * 4
+        m = style_metrics(text)
+        self.assertEqual(style_evaluate(m), [], m)
+
+    def test_cliche_endings_fail(self) -> None:
+        base = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. ") * 4
+        text = base + "이 문제는 가장 심각한 문제 가운데 하나로 꼽히며 앞으로 함께 고려되어야 할 필요가 있다."
+        m = style_metrics(text)
+        self.assertGreaterEqual(m["cliches"], 2)
+        self.assertIn("cliches", {f.split("=")[0] for f in style_evaluate(m)})
+
+    def test_open_ending_fails(self) -> None:
+        base = ("근대 법학자들은 법의 효력에 대한 설명을 국가의 강제력에서 찾을 수 있다고 주장하였으며, "
+                "이러한 입장은 실증주의적인 법 이해의 토대가 되고 있다. ") * 4
+        m = style_metrics(base + "이 구별이 어디까지 유지되는지는 이론의 시험대가 되며 여전히 물음으로 남는다.")
+        self.assertEqual(m["open_end"], 2)
+        self.assertIn("open_end", {f.split("=")[0] for f in style_evaluate(m)})
+
+    def test_meo_connective_habit_flagged(self) -> None:
+        sent = "법학자들은 효력의 근거를 국가의 강제력에서 찾았으며, 이 입장은 규범의 정당성을 절차에서 구하였으며, 학계의 지지를 받았다. "
+        m = style_metrics(sent * 6)
+        self.assertIn("~며,", m["habit_out"])
+        self.assertTrue(any("'-며,'" in s for s in style_advice(m)) or m["habits"] <= 1)
+
+    def test_colloquial_options_fail(self) -> None:
+        bad = ["시간 쪽 요건에서 걸리는 가설은 숙제로 남는다.", "윗글에 따르면 근거 쪽이 더 강하다고 본다.",
+               "진동수만으로 곧 설명된다고 본다.", "갑은 직접 관찰한 결과를 그대로 받아들인다."] + ["이 가설은 실험으로 확인되었다."] * 11
+        m = option_metrics(bad)
+        self.assertGreater(m["opt_gen_markers"], 2)
+        self.assertEqual(style_evaluate(m, OPT_THRESHOLDS), ["opt_gen_markers=4 (≤2)"])
+        self.assertTrue(option_advice(m))
+
+    def test_written_options_pass(self) -> None:
+        good = ["'투사' 개념은 인과적 필연성을 정신의 습관으로 설명하기 위해 도입된 것이다.",
+                "인과 관계에 대한 판단은 관찰된 규칙성 때문에 정당화될 수 있다."] + ["흄은 필연적 연결의 인상을 부정한다."] * 13
+        m = option_metrics(good)
+        self.assertEqual(style_evaluate(m, OPT_THRESHOLDS), [])
+        self.assertGreaterEqual(m["opt_real_markers"], 2)
+
+
+
+class SourceAuditTests(unittest.TestCase):
+    def test_unsupported_and_connectors_fail(self) -> None:
+        fails = audit_evaluate({"counts": {"supported": 20, "connector": 5, "unsupported": 2, "distorted": 0}})
+        self.assertEqual(fails, ["unsupported=2 (=0)", "connector=5 (≤3)"])
+
+    def test_clean_audit_passes(self) -> None:
+        self.assertEqual(audit_evaluate({"counts": {"supported": 26, "connector": 2, "unsupported": 0, "distorted": 0}}), [])
+
+    def test_explanation_limit(self) -> None:
+        ok = {"counts": {"supported": 24, "connector": 2, "explanation": 3, "unsupported": 0, "distorted": 0}}
+        bad = {"counts": {"supported": 22, "connector": 2, "explanation": 4, "unsupported": 0, "distorted": 0}}
+        self.assertEqual(audit_evaluate(ok), [])
+        self.assertEqual(audit_evaluate(bad), ["explanation=4 (≤3)"])
+
+    def test_merge_takes_strictest_run(self) -> None:
+        a1 = {"counts": {"supported": 27, "connector": 1, "unsupported": 0, "distorted": 0}, "problems": []}
+        a2 = {"counts": {"supported": 26, "connector": 1, "unsupported": 0, "distorted": 1},
+              "problems": [{"type": "distorted", "sentence": "원문은 완화되기 어렵다고", "why": "양태 강화"}]}
+        m = merge_audits([a1, a2])
+        self.assertEqual(m["counts"]["distorted"], 1)
+        self.assertEqual(len(m["problems"]), 1)
+        self.assertEqual(audit_evaluate(m), ["distorted=1 (=0)"])
+
+    def test_find_source_by_day(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "Day81_선거구.md"
+            src.write_text("원문", encoding="utf-8")
+            self.assertEqual(find_source(Path("LEET_언어_Day81_1인1표.md"), Path(d)), src)
+            self.assertIsNone(find_source(Path("LEET_언어_Day99_x.md"), Path(d)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class StructureGateTests(unittest.TestCase):
+    def test_plan_is_deterministic_and_valid(self) -> None:
+        import leet_structure_gate as sg
+        p1, p2 = sg.make_plan("생명과학", 120), sg.make_plan("생명과학", 120)
+        self.assertEqual(p1, p2)
+        self.assertEqual(p1["group"], "과학")
+        for k in sg.KEYS:
+            self.assertTrue(p1[k])
+
+    def test_plan_distribution_follows_profile(self) -> None:
+        from collections import Counter
+
+        import leet_structure_gate as sg
+        c = Counter(sg.make_plan("철학", d)["macro"] for d in range(1000, 1400))
+        self.assertEqual(c.most_common(1)[0][0], "사상가논지재구성")
+
+    def test_compare_flags_mismatch_and_louder_voice(self) -> None:
+        import leet_structure_gate as sg
+        plan = {"macro": "메커니즘설명", "ending": "사례·세부로끝", "author_voice": "중립서술"}
+        ok = {"macro": "개념원리→적용", "macro_secondary": "메커니즘설명", "ending": "사례·세부로끝", "author_voice": "중립서술"}
+        bad = {"macro": "통설비판·대안", "ending": "평가확정", "author_voice": "입장주장"}
+        self.assertEqual(sg.compare(plan, ok), [])
+        self.assertEqual(len(sg.compare(plan, bad)), 3)

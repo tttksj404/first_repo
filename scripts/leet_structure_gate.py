@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""LEET 언어이해 구조 게이트.
+
+기출 60지문(2022~2027)의 분야별 구조 분포로 세트마다 구조를 배정하고(plan),
+다 쓴 지문을 같은 어휘로 코딩해 배정과 맞는지 본다(check).
+
+생성 지문은 분야와 상관없이 '통설 비판→평가 확정'으로 쏠렸다(통설비판·대안 37%, 입장주장 59%,
+평가확정 결말 63%). 기출은 분야마다 전형이 다르다. 배정을 기출 분포에서 뽑으면 여러 세트에 걸쳐
+분포가 기출을 따라간다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from leet_blind_eval import parse_mc_markdown
+from leet_option_profile import extract_obj, run_coder
+
+PROFILE = Path(__file__).resolve().parent / "data" / "leet_structure_profile.json"
+KEYS = ("macro", "opening", "ending", "author_voice")
+VOICE_RANK = {"중립서술": 0, "평가개입": 1, "입장주장": 2}
+SMOOTH = 2.0  # 분야 표본이 5~15개라 전체 분포를 이만큼 섞는다
+
+FIELD_ALIASES = {
+    "법학": "법·정치", "정치학": "법·정치", "법": "법·정치", "정치": "법·정치",
+    "경제학": "경제·사회", "사회학": "경제·사회", "경제": "경제·사회", "사회": "경제·사회",
+    "역사": "역사", "한국사": "역사", "동양사": "역사", "서양사": "역사",
+    "철학": "철학·윤리", "윤리학": "철학·윤리", "철학·윤리": "철학·윤리",
+    "생명과학": "과학", "물리": "과학", "화학": "과학", "지구과학": "과학", "과학": "과학",
+    "공학": "기술", "공학·기술": "기술", "기술": "기술",
+    "예술": "예술·문학", "문학": "예술·문학", "예술·문학": "예술·문학", "국어학": "예술·문학",
+}
+
+DESC = {
+    "macro": {
+        "견해대립·평가": "둘 이상 견해를 나란히 세우고 비교한다",
+        "통설비판·대안": "통념·선행설을 제시하고 비판한 뒤 대안을 낸다",
+        "개념원리→적용": "개념·원리를 설명하고 사례·영역에 적용한다",
+        "메커니즘설명": "현상의 작동 과정·인과를 단계별로 설명한다(입장 대립 없이)",
+        "역사전개·변천": "제도·사상의 시간적 전개를 따라간다",
+        "법리·제도분석": "법리·제도의 요건과 효과, 해석 쟁점을 분석한다",
+        "문제→해결모색": "문제를 세우고 해결 방안들을 검토한다",
+        "사상가논지재구성": "한 사상가의 논지를 개념부터 결론까지 재구성한다",
+        "작품·텍스트해석": "작품·텍스트를 해석 틀로 읽는다",
+    },
+    "ending": {
+        "평가확정": "앞의 논의를 평가해 결론을 확정한다",
+        "종합정리": "앞의 내용을 정리한다(요약 경구는 금지)",
+        "함의·적용": "논의의 함의나 다른 사례에 대한 적용으로 끝낸다",
+        "새견해제시": "마지막 문단에서 다른 견해나 확장된 관점을 소개하며 끝낸다",
+        "사례·세부로끝": "구체 사례나 세부 설명으로 끝낸다(별도 정리 문장 없음)",
+        "한계·남은문제": "한계를 지적하며 끝낸다(상투적 열린 결말 표현은 금지)",
+    },
+    "author_voice": {
+        "중립서술": "서술자는 입장을 내지 않고 각 견해를 그 주장자에게 돌려 서술한다",
+        "평가개입": "대체로 중립이지만 한두 곳에서 평가를 드러낸다",
+        "입장주장": "서술자가 한 입장을 지지하며 논증한다",
+    },
+}
+
+CODE_PROMPT = """너는 LEET 언어이해 지문의 논리 구조 분석가다. 아래 지문 하나의 구조를 정해진 어휘로 코딩한다. 출처를 추측하지 말고 구조만 기록한다.
+JSON 하나만 출력:
+{"macro": "견해대립·평가|통설비판·대안|개념원리→적용|메커니즘설명|역사전개·변천|법리·제도분석|문제→해결모색|사상가논지재구성|작품·텍스트해석",
+ "macro_secondary": "위 목록 중 하나 또는 null",
+ "opening": "화제제시|통념제시|문제제기|개념정의|사례제시|역사적배경|인물소개",
+ "ending": "평가확정|종합정리|한계·남은문제|함의·적용|새견해제시|사례·세부로끝",
+ "author_voice": "중립서술|평가개입|입장주장",
+ "why": "판정 근거 한 줄"}
+
+[지문]
+"""
+
+
+def field_group(field: str, profile: dict) -> str:
+    f = (field or "").strip()
+    if f in profile["dist"]:
+        return f
+    for k, g in FIELD_ALIASES.items():
+        if k in f:
+            return g
+    return "_all"
+
+
+def weights(profile: dict, group: str, key: str) -> dict[str, float]:
+    allc = profile["dist"]["_all"][key]
+    tot = sum(allc.values())
+    gc = profile["dist"].get(group, {}).get(key, {})
+    gn = sum(gc.values())
+    return {v: (gc.get(v, 0) + SMOOTH * c / tot) / (gn + SMOOTH) for v, c in allc.items() if v}
+
+
+def make_plan(field: str, seed: int, profile: dict | None = None) -> dict:
+    profile = profile or json.loads(PROFILE.read_text(encoding="utf-8"))
+    g = field_group(field, profile)
+    rng = random.Random(f"{seed}:{g}")
+    plan = {"field": field, "group": g, "seed": seed}
+    for k in KEYS:
+        w = weights(profile, g, k)
+        plan[k] = rng.choices(list(w), weights=list(w.values()))[0]
+    return plan
+
+
+def plan_text(plan: dict) -> str:
+    lines = [f"구조 배정 ({plan['group']}, 기출 분포에서 추첨):"]
+    for k, label in (("macro", "거시구조"), ("opening", "도입"), ("ending", "결말"), ("author_voice", "서술자")):
+        v = plan[k]
+        lines.append(f"- {label}: {v}" + (f" — {DESC[k][v]}" if k in DESC and v in DESC[k] else ""))
+    return "\n".join(lines)
+
+
+def compare(plan: dict, coded: dict) -> list[str]:
+    fails = []
+    if plan["macro"] not in (coded.get("macro"), coded.get("macro_secondary")):
+        fails.append(f"macro: 배정 {plan['macro']} / 실제 {coded.get('macro')}")
+    if coded.get("ending") != plan["ending"]:
+        fails.append(f"ending: 배정 {plan['ending']} / 실제 {coded.get('ending')}")
+    pv, cv = VOICE_RANK.get(plan["author_voice"], 0), VOICE_RANK.get(coded.get("author_voice"), 0)
+    if cv > pv:
+        fails.append(f"author_voice: 배정 {plan['author_voice']} / 실제 {coded.get('author_voice')}")
+    return fails
+
+
+def code_passage(passage: str, model: str) -> dict | None:
+    for _ in range(2):
+        d = extract_obj(run_coder(CODE_PROMPT + passage, model))
+        if d and "macro" in d:
+            return d
+    return None
+
+
+def plan_path(set_path: Path) -> Path:
+    return Path(str(set_path) + ".structplan.json")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("plan", help="분야와 Day 번호로 구조를 배정한다")
+    p.add_argument("--field", required=True)
+    p.add_argument("--day", type=int, required=True)
+    p.add_argument("--save", type=Path, help="배정을 저장할 세트 파일 경로(<파일>.structplan.json)")
+    c = sub.add_parser("check", help="지문을 코딩해 배정과 비교한다")
+    c.add_argument("file", type=Path)
+    c.add_argument("--model", default=os.environ.get("LEET_PROFILE_MODEL", "claude-opus-5-5"))
+    a = ap.parse_args(argv)
+
+    if a.cmd == "plan":
+        plan = make_plan(a.field, a.day)
+        if a.save:
+            plan_path(a.save).write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(plan_text(plan))
+        return 0
+
+    pp = plan_path(a.file)
+    if pp.exists():
+        plan = json.loads(pp.read_text(encoding="utf-8"))
+    else:
+        m = re.search(r"Day(\d+)", a.file.name)
+        fm = re.search(r"^field:\s*\"?([^\"\n]+)", a.file.read_text(encoding="utf-8"), re.MULTILINE)
+        if not m:
+            print("struct-gate ERROR: 배정 파일과 Day 번호가 없음", file=sys.stderr)
+            return 2
+        plan = make_plan(fm.group(1) if fm else "", int(m.group(1)))
+    coded = code_passage(parse_mc_markdown(a.file)["passage"], a.model)
+    if not coded:
+        print("struct-gate ERROR: 코딩 호출 실패", file=sys.stderr)
+        return 2
+    fails = compare(plan, coded)
+    Path(str(a.file) + ".struct.json").write_text(
+        json.dumps({"plan": plan, "coded": coded, "fails": fails}, ensure_ascii=False, indent=1), encoding="utf-8")
+    if fails:
+        print("struct-gate FAIL " + " | ".join(fails), file=sys.stderr)
+        print("  코딩 근거: " + str(coded.get("why", "")), file=sys.stderr)
+        print(plan_text(plan), file=sys.stderr)
+        return 1
+    print(f"struct-gate PASS macro={coded.get('macro')} ending={coded.get('ending')} voice={coded.get('author_voice')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
