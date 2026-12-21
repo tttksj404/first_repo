@@ -333,7 +333,7 @@ class StitchGateTests(unittest.TestCase):
 
     def test_real_like_passes(self) -> None:
         import leet_stitch_gate as st
-        ops = ["병합", "재진술", "출제자설명", "출제자연결", "일반화", "직접차용", "재진술", "병합", "압축", "재진술"]
+        ops = ["병합", "재진술", "출제자설명", "출제자연결", "일반화", "직접차용", "재진술", "병합", "출제자설명", "재진술"]
         m = st.metrics(self._align(ops))
         self.assertLessEqual(len(st.evaluate(m)), st.MAX_MISSES)
 
