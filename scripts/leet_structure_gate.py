@@ -27,7 +27,9 @@ KEYS = ("macro", "opening", "ending", "author_voice")
 VOICE_RANK = {"중립서술": 0, "평가개입": 1, "입장주장": 2}
 SMOOTH = 2.0
 MAX_ROLE_DIST = 0.45
-HOLDOUT = "R2027"  # 분야 표본이 5~15개라 전체 분포를 이만큼 섞는다
+HOLDOUT = "R2027"
+# 종합정리 결말을 배정받은 생성 지문은 앞 내용을 반복 요약해 블라인드 판정에서 생성 근거로 꼽혔다(v9.6~9.8)
+EXCLUDE_ENDINGS = ("종합정리",)  # 분야 표본이 5~15개라 전체 분포를 이만큼 섞는다
 
 FIELD_ALIASES = {
     "법학": "법·정치", "정치학": "법·정치", "법": "법·정치", "정치": "법·정치",
@@ -116,7 +118,8 @@ def make_plan(field: str, seed: int, profile: dict | None = None) -> dict:
     g = field_group(field, profile)
     rng = random.Random(f"{seed}:{g}")
     # 2027 기출은 블라인드 판정의 비교군이라 골격으로 쓰지 않는다(판정 독립성)
-    skel = [k for k in profile.get("skeletons", []) if not k["id"].startswith(HOLDOUT)]
+    skel = [k for k in profile.get("skeletons", [])
+            if not k["id"].startswith(HOLDOUT) and k.get("ending") not in EXCLUDE_ENDINGS]
     pool = [k for k in skel if k["group"] == g] or skel
     plan = {"field": field, "group": g, "seed": seed}
     if not pool:  # 골격이 없는 옛 프로파일

@@ -1,0 +1,30 @@
+import json,glob,os
+from pathlib import Path
+from collections import Counter
+H=Path(__file__).parent
+V=Path(os.path.expanduser('~/Library/Mobile Documents/iCloud~md~obsidian/Documents/note/01. Areas/LEET-CBT'))
+def load(lo,hi): return {d:json.load(open(H/'coded'/f'G{d}.json')) for d in range(lo,hi) if (H/'coded'/f'G{d}.json').exists()}
+new,old=load(116,125),load(89,116)
+real=[json.load(open(f)) for f in glob.glob(str(H/'coded'/'R*.json'))]
+def share(L,k): c=Counter(x.get(k) for x in L); return {a:round(b/len(L),2) for a,b in c.most_common()}
+L=list(new.values())
+T={'T1_macro_kinds':len(set(x['macro'] for x in L)),'T2_통설비판':sum(x['macro']=='통설비판·대안' for x in L),
+   'T3_입장주장':sum(x['author_voice']=='입장주장' for x in L),'T4_평가확정':sum(x['ending']=='평가확정' for x in L)}
+match=0; rows=[]
+for d,x in new.items():
+    f=sorted(V.glob(f'LEET_언어_Day{d}_*.md.struct.json'))
+    sj=json.load(open(f[0])) if f else None
+    pl=sj['plan'] if sj else {}
+    ok=bool(sj) and pl.get('macro') in (x.get('macro'),x.get('macro_secondary')) and pl.get('ending')==x.get('ending')
+    match+=ok; rows.append((d,pl.get('macro'),pl.get('ending'),pl.get('author_voice'),'→',x['macro'],x['ending'],x['author_voice'],'gate',(sj or {}).get('fails')))
+T['T5_plan_match']=match
+T['pass']={'T1':T['T1_macro_kinds']>=5,'T2':T['T2_통설비판']<=2,'T3':T['T3_입장주장']<=2,'T4':T['T4_평가확정']<=3,'T5':match>=7}
+out={'T':T,'rows':rows,'share_new':{k:share(L,k) for k in ('macro','ending','author_voice','opening')},
+     'share_old':{k:share(list(old.values()),k) for k in ('macro','ending','author_voice','opening')},
+     'share_real':{k:share(real,k) for k in ('macro','ending','author_voice','opening')}}
+tr=[json.load(open(H/'trace'/f'G{d}.json')) for d in range(116,125) if (H/'trace'/f'G{d}.json').exists()]
+if tr:
+    out['transform_new']={'numbers':dict(Counter(x.get('numbers') for x in tr)),'n_sources':dict(Counter(str(x.get('n_sources')) for x in tr)),
+      'explain_add_mean':round(sum((x.get('added_by_writer') or {}).get('개념설명보충',0) for x in tr)/len(tr),1),
+      'stance':dict(Counter(x.get('stance') for x in tr)),'type':dict(Counter((x.get('sources') or [{}])[0].get('type') for x in tr))}
+(H/'struct97.json').write_text(json.dumps(out,ensure_ascii=False,indent=1)); print(json.dumps(T,ensure_ascii=False))

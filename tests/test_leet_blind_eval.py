@@ -310,6 +310,7 @@ class StructureGateTests(unittest.TestCase):
         for d in range(2000, 2040):
             p = sg.make_plan("법학", d)
             self.assertFalse(p["skeleton_id"].startswith("R2027"))
+            self.assertNotEqual(p["ending"], "종합정리")
             self.assertTrue(p["paragraph_roles"])
 
     def test_skeleton_mismatch_fails(self) -> None:
