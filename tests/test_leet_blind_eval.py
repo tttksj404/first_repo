@@ -304,3 +304,23 @@ class StructureGateTests(unittest.TestCase):
         bad = {"macro": "통설비판·대안", "ending": "평가확정", "author_voice": "입장주장"}
         self.assertEqual(sg.compare(plan, ok), [])
         self.assertEqual(len(sg.compare(plan, bad)), 3)
+
+    def test_plan_transplants_real_skeleton_outside_holdout(self) -> None:
+        import leet_structure_gate as sg
+        for d in range(2000, 2040):
+            p = sg.make_plan("법학", d)
+            self.assertFalse(p["skeleton_id"].startswith("R2027"))
+            self.assertTrue(p["paragraph_roles"])
+
+    def test_skeleton_mismatch_fails(self) -> None:
+        import leet_structure_gate as sg
+        plan = {"macro": "메커니즘설명", "ending": "종합정리", "author_voice": "중립서술",
+                "paragraph_roles": ["화제도입", "메커니즘·과정", "문제제기", "메커니즘·과정", "심화·확장"],
+                "n_positions": 0, "examples": 1, "quant": 2, "inference_load": 3}
+        coded = {"macro": "메커니즘설명", "ending": "종합정리", "author_voice": "중립서술",
+                 "paragraph_roles": ["통념·선행설", "견해비판", "견해A제시", "견해B제시", "종합·평가"],
+                 "n_positions": 3, "examples": 4, "quant": 2, "inference_load": 3}
+        fails = sg.compare(plan, coded)
+        self.assertEqual(len(fails), 3)
+        same = dict(coded, paragraph_roles=plan["paragraph_roles"], n_positions=1, examples=2)
+        self.assertEqual(sg.compare(plan, same), [])

@@ -26,7 +26,7 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
 ## 구성
 | 파일 | 역할 |
 |---|---|
-| `tools/leet/claude_commands/generate-leet.md` | `/generate-leet` 스킬 본문(현재 v9.5) |
+| `tools/leet/claude_commands/generate-leet.md` | `/generate-leet` 스킬 본문(현재 v9.6) |
 | `tools/leet/leet_validate.py` | 형식 검증기(iCloud 원본의 사본) |
 | `scripts/leet_blind_eval.py` | 블라인드 판정 build/judge/score |
 | `scripts/leet_style_profile.py` | 5a 문체 게이트, 5f 선지 문체 게이트 |
@@ -59,11 +59,15 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
   - 원문 대조 감사의 explanation 범주
 - 상세 근거는 iCloud 작업 폴더의 `struct/FINDINGS.md`, `verify96/RESULT.md`, `diag/DIAGNOSIS.md`에 있다.
 
+- v9.6에서는 같은 분야 기출(2022~2026) 한 편의 논리 골격을 통째로 배정한다. 골격은 문단 역할 순서, 입장 수, 사례 수, 장치, 추론 부담이다. 5h가 문단 거리 ≤0.45와 수치 항목 ±1을 확인한다. 2027 기출은 판정 비교군이라 골격으로 쓰지 않는다.
+- verify97(v9.5)은 Day116~118 세 세트만 만들고 중단했다. v9.6으로 넘어갔기 때문이다.
+
 ## 다음 작업
-1. verify97: v9.5로 새 9세트(Day116~124)를 만들어 아래 둘을 확인한다.
+1. verify98: v9.6으로 새 9세트(Day125~133)를 만들어 아래를 확인한다.
+   - 골격 일치(5h)
    - 구조 분포가 기출을 따라가는가(구조 코딩 재실행)
    - 블라인드 기준이 유지되는가(verify96과 같은 사전 등록 기준)
-   - 작업 폴더 `verify97/`
+   - 작업 폴더 `verify98/`
 2. <보기> 설계 수정: 생성 <보기>의 사례 P~S가 지문 조건에 1:1로 대응한다는 판정자 지적이 있다. 2027 기출 <보기> 13개(`real/verbal_2027_clean.json`)를 코딩해 규칙과 게이트를 만든다.
 3. `cbt_integration._list_cbt_files` 경로 버그: `LEET-CBT/{언어이해,추리논증}/CBT_*.md`를 찾는데, 실제 파일은 `LEET-CBT/LEET_*_Day*.md`다.
 4. 문항 세트 전체(지문+문항) 블라인드 판정은 v9.5 이후 다시 해야 한다.

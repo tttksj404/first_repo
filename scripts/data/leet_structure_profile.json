@@ -229,5 +229,1671 @@
     "평가개입": 1
    }
   }
- }
+ },
+ "skeletons": [
+  {
+   "id": "R2022_1-3",
+   "group": "법·정치",
+   "macro": "법리·제도분석",
+   "macro_secondary": "역사전개·변천",
+   "opening": "역사적배경",
+   "ending": "평가확정",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "역사적전개",
+    "견해비판",
+    "비교·대조",
+    "한계지적",
+    "종합·평가",
+    "함의·적용"
+   ],
+   "n_positions": 1,
+   "examples": 5,
+   "quant": 6,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "인용",
+    "시간순",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2022_10-12",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "근거·논증",
+    "메커니즘·과정",
+    "문제제기",
+    "사례·예시",
+    "메커니즘·과정",
+    "함의·적용"
+   ],
+   "n_positions": 1,
+   "examples": 3,
+   "quant": 2,
+   "key_devices": [
+    "인과사슬",
+    "조건·요건분석",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2022_13-15",
+   "group": "역사",
+   "macro": "견해대립·평가",
+   "macro_secondary": "역사전개·변천",
+   "opening": "문제제기",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "견해B제시",
+    "견해C제시",
+    "반론"
+   ],
+   "n_positions": 6,
+   "examples": 3,
+   "quant": 6,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "사례비교",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2022_16-18",
+   "group": "기술",
+   "macro": "개념원리→적용",
+   "macro_secondary": "메커니즘설명",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "메커니즘·과정",
+    "심화·확장",
+    "한계지적",
+    "비교·대조"
+   ],
+   "n_positions": 2,
+   "examples": 4,
+   "quant": 3,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬",
+    "표·그래프참조",
+    "사례비교",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2022_19-21",
+   "group": "법·정치",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "견해대립·평가",
+   "opening": "통념제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "개념정의",
+    "역사적전개",
+    "견해A제시",
+    "견해B제시",
+    "종합·평가",
+    "심화·확장"
+   ],
+   "n_positions": 4,
+   "examples": 1,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "시간순",
+    "조건·요건분석",
+    "인과사슬"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2022_22-24",
+   "group": "법·정치",
+   "macro": "개념원리→적용",
+   "macro_secondary": "역사전개·변천",
+   "opening": "화제제시",
+   "ending": "함의·적용",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "문제제기",
+    "개념정의",
+    "메커니즘·과정",
+    "심화·확장",
+    "역사적전개",
+    "함의·적용"
+   ],
+   "n_positions": 1,
+   "examples": 2,
+   "quant": 1,
+   "key_devices": [
+    "개념쌍구분",
+    "인과사슬",
+    "사례비교",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2022_25-27",
+   "group": "철학·윤리",
+   "macro": "문제→해결모색",
+   "macro_secondary": "견해대립·평가",
+   "opening": "사례제시",
+   "ending": "평가확정",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "화제도입",
+    "문제제기",
+    "개념정의",
+    "근거·논증",
+    "종합·평가"
+   ],
+   "n_positions": 3,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "사례비교",
+    "인과사슬"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2022_28-30",
+   "group": "법·정치",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "한계·남은문제",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "문제제기",
+    "근거·논증",
+    "근거·논증",
+    "종합·평가",
+    "한계지적"
+   ],
+   "n_positions": 2,
+   "examples": 2,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "반례",
+    "인과사슬",
+    "인용"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2022_4-6",
+   "group": "철학·윤리",
+   "macro": "문제→해결모색",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "문제제기",
+   "ending": "평가확정",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "문제제기",
+    "통념·선행설",
+    "역사적전개",
+    "반론",
+    "근거·논증",
+    "종합·평가"
+   ],
+   "n_positions": 4,
+   "examples": 0,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "인과사슬",
+    "인용",
+    "시간순"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2022_7-9",
+   "group": "예술·문학",
+   "macro": "통설비판·대안",
+   "macro_secondary": "견해대립·평가",
+   "opening": "개념정의",
+   "ending": "새견해제시",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "개념정의",
+    "견해A제시",
+    "견해B제시",
+    "견해C제시",
+    "한계지적",
+    "사례·예시"
+   ],
+   "n_positions": 4,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "사례비교",
+    "반례"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2023_1-3",
+   "group": "법·정치",
+   "macro": "견해대립·평가",
+   "macro_secondary": "통설비판·대안",
+   "opening": "문제제기",
+   "ending": "평가확정",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "문제제기",
+    "근거·논증",
+    "재반론",
+    "심화·확장",
+    "종합·평가"
+   ],
+   "n_positions": 3,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인용",
+    "사례비교",
+    "반례"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_10-12",
+   "group": "역사",
+   "macro": "역사전개·변천",
+   "macro_secondary": "견해대립·평가",
+   "opening": "역사적배경",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "견해A제시",
+    "견해B제시",
+    "견해C제시"
+   ],
+   "n_positions": 3,
+   "examples": 7,
+   "quant": 5,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "시간순",
+    "인과사슬",
+    "인용"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2023_13-15",
+   "group": "법·정치",
+   "macro": "개념원리→적용",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "한계·남은문제",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "개념정의",
+    "개념정의",
+    "문제제기",
+    "한계지적"
+   ],
+   "n_positions": 1,
+   "examples": 7,
+   "quant": 9,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "조건·요건분석"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2023_16-18",
+   "group": "예술·문학",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": null,
+   "opening": "역사적배경",
+   "ending": "평가확정",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "사례·예시",
+    "사례·예시",
+    "종합·평가",
+    "사례·예시"
+   ],
+   "n_positions": 1,
+   "examples": 3,
+   "quant": 1,
+   "key_devices": [
+    "인용",
+    "비유",
+    "시간순",
+    "개념쌍구분"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2023_19-21",
+   "group": "경제·사회",
+   "macro": "통설비판·대안",
+   "macro_secondary": "개념원리→적용",
+   "opening": "화제제시",
+   "ending": "평가확정",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "개념정의",
+    "메커니즘·과정",
+    "사례·예시",
+    "함의·적용",
+    "종합·평가"
+   ],
+   "n_positions": 3,
+   "examples": 3,
+   "quant": 1,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬",
+    "표·그래프참조",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_22-24",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "개념원리→적용",
+   "opening": "화제제시",
+   "ending": "평가확정",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "비교·대조",
+    "개념정의",
+    "종합·평가"
+   ],
+   "n_positions": 1,
+   "examples": 0,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "비유",
+    "조건·요건분석"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_25-27",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "종합정리",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "메커니즘·과정",
+    "문제제기",
+    "메커니즘·과정",
+    "심화·확장"
+   ],
+   "n_positions": 0,
+   "examples": 1,
+   "quant": 10,
+   "key_devices": [
+    "인과사슬",
+    "수식·계산",
+    "표·그래프참조",
+    "개념쌍구분",
+    "조건·요건분석"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_28-30",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "견해대립·평가",
+   "opening": "인물소개",
+   "ending": "새견해제시",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "비교·대조",
+    "견해비판",
+    "개념정의",
+    "견해비판"
+   ],
+   "n_positions": 4,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "비교·대조"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_4-6",
+   "group": "철학·윤리",
+   "macro": "통설비판·대안",
+   "macro_secondary": "견해대립·평가",
+   "opening": "개념정의",
+   "ending": "함의·적용",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "개념정의",
+    "문제제기",
+    "비교·대조",
+    "견해비판",
+    "근거·논증"
+   ],
+   "n_positions": 5,
+   "examples": 5,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "반례",
+    "사고실험",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2023_7-9",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "메커니즘·과정",
+    "심화·확장",
+    "문제제기",
+    "근거·논증"
+   ],
+   "n_positions": 1,
+   "examples": 7,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "비유",
+    "인과사슬",
+    "사례비교",
+    "조건·요건분석"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_1-3",
+   "group": "법·정치",
+   "macro": "견해대립·평가",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "문제제기",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "견해A제시",
+    "근거·논증",
+    "한계지적",
+    "개념정의",
+    "견해B제시",
+    "견해비판",
+    "종합·평가"
+   ],
+   "n_positions": 2,
+   "examples": 2,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "비유",
+    "조건·요건분석"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2024_10-12",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "역사전개·변천",
+   "opening": "개념정의",
+   "ending": "한계·남은문제",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "개념정의",
+    "심화·확장",
+    "비교·대조",
+    "한계지적"
+   ],
+   "n_positions": 3,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "비유",
+    "인과사슬",
+    "시간순"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2024_13-15",
+   "group": "경제·사회",
+   "macro": "문제→해결모색",
+   "macro_secondary": "개념원리→적용",
+   "opening": "역사적배경",
+   "ending": "함의·적용",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "역사적전개",
+    "한계지적",
+    "비교·대조",
+    "개념정의",
+    "메커니즘·과정",
+    "사례·예시",
+    "함의·적용"
+   ],
+   "n_positions": 4,
+   "examples": 3,
+   "quant": 3,
+   "key_devices": [
+    "개념쌍구분",
+    "인과사슬",
+    "수식·계산",
+    "표·그래프참조",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_16-18",
+   "group": "예술·문학",
+   "macro": "견해대립·평가",
+   "macro_secondary": "통설비판·대안",
+   "opening": "통념제시",
+   "ending": "종합정리",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "통념·선행설",
+    "견해A제시",
+    "견해B제시",
+    "종합·평가",
+    "견해C제시",
+    "근거·논증",
+    "종합·평가"
+   ],
+   "n_positions": 6,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "사례비교",
+    "조건·요건분석"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2024_19-21",
+   "group": "역사",
+   "macro": "견해대립·평가",
+   "macro_secondary": "통설비판·대안",
+   "opening": "역사적배경",
+   "ending": "평가확정",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "견해비판",
+    "사례·예시",
+    "종합·평가",
+    "견해비판"
+   ],
+   "n_positions": 3,
+   "examples": 3,
+   "quant": 6,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "사고실험",
+    "반례",
+    "인용"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2024_22-24",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "개념원리→적용",
+   "opening": "역사적배경",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "역사적전개",
+    "메커니즘·과정",
+    "심화·확장",
+    "한계지적",
+    "한계지적",
+    "함의·적용"
+   ],
+   "n_positions": 1,
+   "examples": 4,
+   "quant": 2,
+   "key_devices": [
+    "인과사슬",
+    "조건·요건분석",
+    "시간순"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_25-27",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "새견해제시",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "견해A제시",
+    "심화·확장",
+    "견해B제시",
+    "심화·확장",
+    "견해C제시"
+   ],
+   "n_positions": 3,
+   "examples": 1,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인용"
+   ],
+   "abstraction": 5,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_28-30",
+   "group": "법·정치",
+   "macro": "법리·제도분석",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "문제제기",
+    "개념정의",
+    "메커니즘·과정",
+    "메커니즘·과정",
+    "심화·확장"
+   ],
+   "n_positions": 1,
+   "examples": 4,
+   "quant": 2,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_4-6",
+   "group": "기술",
+   "macro": "메커니즘설명",
+   "macro_secondary": "개념원리→적용",
+   "opening": "문제제기",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "개념정의",
+    "메커니즘·과정",
+    "한계지적",
+    "심화·확장"
+   ],
+   "n_positions": 2,
+   "examples": 4,
+   "quant": 7,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "수식·계산",
+    "반례"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2024_7-9",
+   "group": "법·정치",
+   "macro": "개념원리→적용",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "함의·적용",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "통념·선행설",
+    "근거·논증",
+    "개념정의",
+    "비교·대조",
+    "심화·확장",
+    "함의·적용"
+   ],
+   "n_positions": 3,
+   "examples": 6,
+   "quant": 2,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬",
+    "사례비교",
+    "사고실험"
+   ],
+   "abstraction": 2,
+   "inference_load": 4
+  },
+  {
+   "id": "R2025_1-3",
+   "group": "예술·문학",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": "역사전개·변천",
+   "opening": "화제제시",
+   "ending": "평가확정",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "사례·예시",
+    "심화·확장",
+    "비교·대조",
+    "한계지적",
+    "종합·평가"
+   ],
+   "n_positions": 3,
+   "examples": 5,
+   "quant": 1,
+   "key_devices": [
+    "사례비교",
+    "인용",
+    "비유",
+    "시간순"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_10-12",
+   "group": "법·정치",
+   "macro": "견해대립·평가",
+   "macro_secondary": "통설비판·대안",
+   "opening": "통념제시",
+   "ending": "평가확정",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "통념·선행설",
+    "견해비판",
+    "문제제기",
+    "메커니즘·과정",
+    "사례·예시",
+    "메커니즘·과정",
+    "종합·평가"
+   ],
+   "n_positions": 7,
+   "examples": 2,
+   "quant": 1,
+   "key_devices": [
+    "인과사슬",
+    "사례비교",
+    "조건·요건분석",
+    "개념쌍구분"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_13-15",
+   "group": "철학·윤리",
+   "macro": "견해대립·평가",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "개념정의",
+   "ending": "새견해제시",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "견해A제시",
+    "견해B제시",
+    "반론",
+    "견해C제시"
+   ],
+   "n_positions": 5,
+   "examples": 2,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "반례",
+    "사고실험"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2025_16-18",
+   "group": "경제·사회",
+   "macro": "메커니즘설명",
+   "macro_secondary": "개념원리→적용",
+   "opening": "화제제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "메커니즘·과정",
+    "메커니즘·과정",
+    "함의·적용"
+   ],
+   "n_positions": 1,
+   "examples": 2,
+   "quant": 2,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "수식·계산",
+    "표·그래프참조",
+    "시간순"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2025_19-21",
+   "group": "법·정치",
+   "macro": "법리·제도분석",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "근거·논증",
+    "한계지적",
+    "비교·대조"
+   ],
+   "n_positions": 4,
+   "examples": 3,
+   "quant": 4,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "개념쌍구분",
+    "사례비교"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_22-24",
+   "group": "철학·윤리",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": "견해대립·평가",
+   "opening": "문제제기",
+   "ending": "새견해제시",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "비교·대조",
+    "문제제기",
+    "견해A제시",
+    "견해B제시",
+    "견해C제시",
+    "반론",
+    "심화·확장"
+   ],
+   "n_positions": 5,
+   "examples": 1,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_25-27",
+   "group": "기술",
+   "macro": "개념원리→적용",
+   "macro_secondary": "메커니즘설명",
+   "opening": "화제제시",
+   "ending": "종합정리",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "개념정의",
+    "문제제기",
+    "개념정의",
+    "비교·대조"
+   ],
+   "n_positions": 0,
+   "examples": 2,
+   "quant": 2,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_28-30",
+   "group": "예술·문학",
+   "macro": "역사전개·변천",
+   "macro_secondary": "개념원리→적용",
+   "opening": "역사적배경",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "역사적전개",
+    "비교·대조",
+    "견해A제시",
+    "반론",
+    "비교·대조"
+   ],
+   "n_positions": 7,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "비유",
+    "개념쌍구분",
+    "인용",
+    "시간순",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2025_4-6",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "한계·남은문제",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "메커니즘·과정",
+    "견해A제시",
+    "견해B제시",
+    "심화·확장"
+   ],
+   "n_positions": 5,
+   "examples": 2,
+   "quant": 0,
+   "key_devices": [
+    "인과사슬",
+    "개념쌍구분",
+    "사례비교",
+    "반례"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2025_7-9",
+   "group": "역사",
+   "macro": "역사전개·변천",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "평가확정",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "견해비판",
+    "역사적전개",
+    "종합·평가"
+   ],
+   "n_positions": 8,
+   "examples": 5,
+   "quant": 7,
+   "key_devices": [
+    "개념쌍구분",
+    "인용",
+    "사례비교",
+    "시간순"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2026_1-3",
+   "group": "법·정치",
+   "macro": "통설비판·대안",
+   "macro_secondary": "개념원리→적용",
+   "opening": "통념제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "통념·선행설",
+    "심화·확장",
+    "사례·예시"
+   ],
+   "n_positions": 5,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "인용",
+    "비유"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2026_10-12",
+   "group": "역사",
+   "macro": "역사전개·변천",
+   "macro_secondary": "법리·제도분석",
+   "opening": "역사적배경",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "역사적전개",
+    "견해A제시",
+    "비교·대조",
+    "견해B제시"
+   ],
+   "n_positions": 2,
+   "examples": 3,
+   "quant": 11,
+   "key_devices": [
+    "인용",
+    "시간순",
+    "인과사슬",
+    "조건·요건분석",
+    "사례비교"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2026_13-15",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "견해대립·평가",
+   "opening": "문제제기",
+   "ending": "새견해제시",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "개념정의",
+    "함의·적용",
+    "견해A제시",
+    "견해B제시",
+    "견해C제시"
+   ],
+   "n_positions": 5,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "사고실험",
+    "인용",
+    "인과사슬"
+   ],
+   "abstraction": 5,
+   "inference_load": 4
+  },
+  {
+   "id": "R2026_16-18",
+   "group": "경제·사회",
+   "macro": "개념원리→적용",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "개념정의",
+    "사례·예시",
+    "반론"
+   ],
+   "n_positions": 2,
+   "examples": 2,
+   "quant": 2,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "개념쌍구분",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2026_19-21",
+   "group": "예술·문학",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": "견해대립·평가",
+   "opening": "인물소개",
+   "ending": "평가확정",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "견해B제시",
+    "사례·예시",
+    "반론",
+    "종합·평가"
+   ],
+   "n_positions": 2,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "비유",
+    "인용",
+    "반례",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2026_22-24",
+   "group": "철학·윤리",
+   "macro": "견해대립·평가",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "통념제시",
+   "ending": "평가확정",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "통념·선행설",
+    "문제제기",
+    "사례·예시",
+    "견해A제시",
+    "견해B제시",
+    "근거·논증",
+    "견해C제시",
+    "재반론"
+   ],
+   "n_positions": 3,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "반례",
+    "사고실험",
+    "사례비교"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2026_25-27",
+   "group": "과학",
+   "macro": "개념원리→적용",
+   "macro_secondary": "메커니즘설명",
+   "opening": "사례제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "함의·적용",
+    "개념정의",
+    "심화·확장"
+   ],
+   "n_positions": 0,
+   "examples": 5,
+   "quant": 8,
+   "key_devices": [
+    "개념쌍구분",
+    "인과사슬",
+    "수식·계산",
+    "표·그래프참조",
+    "사례비교",
+    "조건·요건분석"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2026_28-30",
+   "group": "역사",
+   "macro": "역사전개·변천",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "견해B제시",
+    "역사적전개",
+    "종합·평가",
+    "역사적전개"
+   ],
+   "n_positions": 5,
+   "examples": 7,
+   "quant": 6,
+   "key_devices": [
+    "개념쌍구분",
+    "인과사슬",
+    "인용",
+    "사례비교",
+    "시간순"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  },
+  {
+   "id": "R2026_4-6",
+   "group": "기술",
+   "macro": "메커니즘설명",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "문제제기",
+    "메커니즘·과정",
+    "사례·예시"
+   ],
+   "n_positions": 2,
+   "examples": 5,
+   "quant": 4,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "표·그래프참조",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2026_7-9",
+   "group": "법·정치",
+   "macro": "메커니즘설명",
+   "macro_secondary": "견해대립·평가",
+   "opening": "화제제시",
+   "ending": "종합정리",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "사례·예시",
+    "견해B제시",
+    "메커니즘·과정",
+    "심화·확장",
+    "종합·평가"
+   ],
+   "n_positions": 2,
+   "examples": 1,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬"
+   ],
+   "abstraction": 4,
+   "inference_load": 4
+  },
+  {
+   "id": "R2027_1-3",
+   "group": "법·정치",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": "견해대립·평가",
+   "opening": "사례제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "심화·확장",
+    "종합·평가"
+   ],
+   "n_positions": 5,
+   "examples": 1,
+   "quant": 2,
+   "key_devices": [
+    "인용",
+    "개념쌍구분",
+    "조건·요건분석",
+    "인과사슬",
+    "시간순"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2027_10-12",
+   "group": "과학",
+   "macro": "메커니즘설명",
+   "macro_secondary": "문제→해결모색",
+   "opening": "화제제시",
+   "ending": "종합정리",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "문제제기",
+    "개념정의",
+    "메커니즘·과정",
+    "메커니즘·과정",
+    "종합·평가"
+   ],
+   "n_positions": 2,
+   "examples": 0,
+   "quant": 3,
+   "key_devices": [
+    "인과사슬",
+    "표·그래프참조",
+    "조건·요건분석",
+    "수식·계산"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2027_13-15",
+   "group": "철학·윤리",
+   "macro": "사상가논지재구성",
+   "macro_secondary": "통설비판·대안",
+   "opening": "통념제시",
+   "ending": "종합정리",
+   "author_voice": "입장주장",
+   "paragraph_roles": [
+    "통념·선행설",
+    "개념정의",
+    "견해비판",
+    "근거·논증",
+    "근거·논증",
+    "심화·확장",
+    "종합·평가"
+   ],
+   "n_positions": 2,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "조건·요건분석",
+    "비유",
+    "인과사슬"
+   ],
+   "abstraction": 4,
+   "inference_load": 3
+  },
+  {
+   "id": "R2027_16-18",
+   "group": "경제·사회",
+   "macro": "견해대립·평가",
+   "macro_secondary": "개념원리→적용",
+   "opening": "통념제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "문제제기",
+    "견해A제시",
+    "견해B제시",
+    "사례·예시",
+    "메커니즘·과정",
+    "심화·확장"
+   ],
+   "n_positions": 2,
+   "examples": 5,
+   "quant": 14,
+   "key_devices": [
+    "조건·요건분석",
+    "사고실험",
+    "인과사슬",
+    "수식·계산",
+    "표·그래프참조",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2027_19-21",
+   "group": "철학·윤리",
+   "macro": "통설비판·대안",
+   "macro_secondary": "견해대립·평가",
+   "opening": "사례제시",
+   "ending": "새견해제시",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "견해A제시",
+    "견해B제시",
+    "반론",
+    "반론",
+    "반론"
+   ],
+   "n_positions": 7,
+   "examples": 3,
+   "quant": 0,
+   "key_devices": [
+    "사고실험",
+    "개념쌍구분",
+    "반례"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2027_22-24",
+   "group": "예술·문학",
+   "macro": "작품·텍스트해석",
+   "macro_secondary": null,
+   "opening": "화제제시",
+   "ending": "사례·세부로끝",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "화제도입",
+    "문제제기",
+    "사례·예시",
+    "심화·확장"
+   ],
+   "n_positions": 0,
+   "examples": 0,
+   "quant": 0,
+   "key_devices": [
+    "비유",
+    "시간순",
+    "개념쌍구분"
+   ],
+   "abstraction": 2,
+   "inference_load": 4
+  },
+  {
+   "id": "R2027_25-27",
+   "group": "기술",
+   "macro": "메커니즘설명",
+   "macro_secondary": "개념원리→적용",
+   "opening": "개념정의",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "메커니즘·과정",
+    "개념정의",
+    "비교·대조",
+    "메커니즘·과정",
+    "심화·확장"
+   ],
+   "n_positions": 0,
+   "examples": 2,
+   "quant": 6,
+   "key_devices": [
+    "조건·요건분석",
+    "인과사슬",
+    "수식·계산",
+    "사례비교"
+   ],
+   "abstraction": 3,
+   "inference_load": 4
+  },
+  {
+   "id": "R2027_28-30",
+   "group": "경제·사회",
+   "macro": "개념원리→적용",
+   "macro_secondary": "사상가논지재구성",
+   "opening": "화제제시",
+   "ending": "함의·적용",
+   "author_voice": "중립서술",
+   "paragraph_roles": [
+    "개념정의",
+    "문제제기",
+    "견해B제시",
+    "메커니즘·과정",
+    "함의·적용",
+    "비교·대조",
+    "한계지적"
+   ],
+   "n_positions": 2,
+   "examples": 2,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "조건·요건분석",
+    "인과사슬"
+   ],
+   "abstraction": 4,
+   "inference_load": 3
+  },
+  {
+   "id": "R2027_4-6",
+   "group": "법·정치",
+   "macro": "법리·제도분석",
+   "macro_secondary": "개념원리→적용",
+   "opening": "화제제시",
+   "ending": "종합정리",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "화제도입",
+    "비교·대조",
+    "사례·예시",
+    "심화·확장",
+    "종합·평가"
+   ],
+   "n_positions": 1,
+   "examples": 4,
+   "quant": 0,
+   "key_devices": [
+    "개념쌍구분",
+    "사례비교",
+    "인과사슬",
+    "조건·요건분석"
+   ],
+   "abstraction": 3,
+   "inference_load": 3
+  },
+  {
+   "id": "R2027_7-9",
+   "group": "역사",
+   "macro": "역사전개·변천",
+   "macro_secondary": "법리·제도분석",
+   "opening": "역사적배경",
+   "ending": "한계·남은문제",
+   "author_voice": "평가개입",
+   "paragraph_roles": [
+    "역사적전개",
+    "역사적전개",
+    "근거·논증",
+    "역사적전개"
+   ],
+   "n_positions": 2,
+   "examples": 4,
+   "quant": 20,
+   "key_devices": [
+    "시간순",
+    "인과사슬",
+    "조건·요건분석"
+   ],
+   "abstraction": 2,
+   "inference_load": 3
+  }
+ ]
 }

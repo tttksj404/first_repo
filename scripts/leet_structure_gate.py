@@ -25,7 +25,9 @@ from leet_option_profile import extract_obj, run_coder
 PROFILE = Path(__file__).resolve().parent / "data" / "leet_structure_profile.json"
 KEYS = ("macro", "opening", "ending", "author_voice")
 VOICE_RANK = {"중립서술": 0, "평가개입": 1, "입장주장": 2}
-SMOOTH = 2.0  # 분야 표본이 5~15개라 전체 분포를 이만큼 섞는다
+SMOOTH = 2.0
+MAX_ROLE_DIST = 0.45
+HOLDOUT = "R2027"  # 분야 표본이 5~15개라 전체 분포를 이만큼 섞는다
 
 FIELD_ALIASES = {
     "법학": "법·정치", "정치학": "법·정치", "법": "법·정치", "정치": "법·정치",
@@ -66,12 +68,21 @@ DESC = {
 
 CODE_PROMPT = """너는 LEET 언어이해 지문의 논리 구조 분석가다. 아래 지문 하나의 구조를 정해진 어휘로 코딩한다. 출처를 추측하지 말고 구조만 기록한다.
 JSON 하나만 출력:
-{"macro": "견해대립·평가|통설비판·대안|개념원리→적용|메커니즘설명|역사전개·변천|법리·제도분석|문제→해결모색|사상가논지재구성|작품·텍스트해석",
+{"field": "법학|정치학|경제학|사회학|역사|철학|윤리학|생명과학|물리·화학·지구과학|공학·기술|예술|문학·국어학|기타",
+ "macro": "견해대립·평가|통설비판·대안|개념원리→적용|메커니즘설명|역사전개·변천|법리·제도분석|문제→해결모색|사상가논지재구성|작품·텍스트해석",
  "macro_secondary": "위 목록 중 하나 또는 null",
+ "paragraph_roles": ["문단마다 하나: 화제도입|문제제기|통념·선행설|개념정의|견해A제시|견해B제시|견해C제시|견해비판|근거·논증|사례·예시|메커니즘·과정|비교·대조|역사적전개|반론|재반론|한계지적|종합·평가|함의·적용|심화·확장"],
+ "n_positions": 지문에 등장하는 서로 다른 입장·이론 수(정수),
+ "position_relation": "대립|보완|계승·발전|비판·대안|없음",
+ "author_voice": "중립서술|평가개입|입장주장",
+ "examples": 구체 사례·예시 개수(정수),
+ "quant": 수치·수식 개수(정수),
  "opening": "화제제시|통념제시|문제제기|개념정의|사례제시|역사적배경|인물소개",
  "ending": "평가확정|종합정리|한계·남은문제|함의·적용|새견해제시|사례·세부로끝",
- "author_voice": "중립서술|평가개입|입장주장",
- "why": "판정 근거 한 줄"}
+ "key_devices": ["개념쌍구분|조건·요건분석|반례|사고실험|비유|인과사슬|수식·계산|표·그래프참조|인용|사례비교|시간순 중 해당하는 것 모두"],
+ "abstraction": 1~5 (5=매우 추상적),
+ "inference_load": 1~5 (독자가 문단 사이를 스스로 이어야 하는 정도),
+ "logic_chain": "핵심 논증 흐름을 화살표로 한 줄(40자 이내)"}
 
 [지문]
 """
@@ -96,21 +107,41 @@ def weights(profile: dict, group: str, key: str) -> dict[str, float]:
 
 
 def make_plan(field: str, seed: int, profile: dict | None = None) -> dict:
+    """같은 분야 기출 한 편의 논리 골격을 통째로 고른다(v9.6).
+
+    골격은 실제 기출이므로 여러 세트에 걸쳐 거시구조·결말·서술자 분포가 기출을 따라간다.
+    골격에는 원문 텍스트가 없고 구조 코딩만 있다.
+    """
     profile = profile or json.loads(PROFILE.read_text(encoding="utf-8"))
     g = field_group(field, profile)
     rng = random.Random(f"{seed}:{g}")
+    # 2027 기출은 블라인드 판정의 비교군이라 골격으로 쓰지 않는다(판정 독립성)
+    skel = [k for k in profile.get("skeletons", []) if not k["id"].startswith(HOLDOUT)]
+    pool = [k for k in skel if k["group"] == g] or skel
     plan = {"field": field, "group": g, "seed": seed}
-    for k in KEYS:
-        w = weights(profile, g, k)
-        plan[k] = rng.choices(list(w), weights=list(w.values()))[0]
+    if not pool:  # 골격이 없는 옛 프로파일
+        for k in KEYS:
+            w = weights(profile, g, k)
+            plan[k] = rng.choices(list(w), weights=list(w.values()))[0]
+        return plan
+    sk = rng.choice(pool)
+    plan.update({k: v for k, v in sk.items() if k != "group"})
+    plan["skeleton_id"] = plan.pop("id")
     return plan
 
 
 def plan_text(plan: dict) -> str:
-    lines = [f"구조 배정 ({plan['group']}, 기출 분포에서 추첨):"]
+    lines = [f"구조 배정 ({plan['group']}, 기출 골격 {plan.get('skeleton_id', '분포 추첨')}):"]
     for k, label in (("macro", "거시구조"), ("opening", "도입"), ("ending", "결말"), ("author_voice", "서술자")):
         v = plan[k]
         lines.append(f"- {label}: {v}" + (f" — {DESC[k][v]}" if k in DESC and v in DESC[k] else ""))
+    if plan.get("paragraph_roles"):
+        roles = plan["paragraph_roles"]
+        lines.append(f"- 문단 골격({len(roles)}문단): " + " → ".join(f"{i + 1}.{r}" for i, r in enumerate(roles)))
+        lines.append(f"- 입장·이론 수: {plan.get('n_positions')}개")
+        lines.append(f"- 구체 사례·예시: {plan.get('examples')}개, 수치·수식: {plan.get('quant')}개 이하")
+        lines.append(f"- 핵심 장치: {', '.join(plan.get('key_devices') or []) or '없음'}")
+        lines.append(f"- 추상도 {plan.get('abstraction')}/5, 문단 사이 추론 부담 {plan.get('inference_load')}/5")
     return "\n".join(lines)
 
 
@@ -123,7 +154,32 @@ def compare(plan: dict, coded: dict) -> list[str]:
     pv, cv = VOICE_RANK.get(plan["author_voice"], 0), VOICE_RANK.get(coded.get("author_voice"), 0)
     if cv > pv:
         fails.append(f"author_voice: 배정 {plan['author_voice']} / 실제 {coded.get('author_voice')}")
+    if plan.get("paragraph_roles") and coded.get("paragraph_roles"):
+        d = role_distance(plan["paragraph_roles"], coded["paragraph_roles"])
+        if d > MAX_ROLE_DIST:
+            fails.append(f"문단 골격 거리 {d:.2f} (≤{MAX_ROLE_DIST}): 배정 {'>'.join(plan['paragraph_roles'])}"
+                         f" / 실제 {'>'.join(coded['paragraph_roles'])}")
+    for k, tol in (("n_positions", 1), ("examples", 1), ("inference_load", 1)):
+        if plan.get(k) is not None and coded.get(k) is not None and abs(coded[k] - plan[k]) > tol:
+            fails.append(f"{k}: 배정 {plan[k]} / 실제 {coded[k]} (±{tol})")
+    if plan.get("quant") is not None and (coded.get("quant") or 0) > plan["quant"] + 2:
+        fails.append(f"quant: 배정 {plan['quant']} / 실제 {coded.get('quant')} (≤배정+2)")
     return fails
+
+
+def role_distance(a: list[str], b: list[str]) -> float:
+    """문단 역할 순서의 정규화 편집 거리. 같은 지문을 다시 코딩하면 92%가 0.43 이하,
+    서로 다른 기출 골격끼리는 95%가 0.57 이상이었다(기출 13지문 재코딩)."""
+    m, n = len(a), len(b)
+    if not m or not n:
+        return 1.0
+    d = list(range(n + 1))
+    for i in range(1, m + 1):
+        prev, d[0] = d[0], i
+        for j in range(1, n + 1):
+            cur = min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] != b[j - 1]))
+            prev, d[j] = d[j], cur
+    return d[n] / max(m, n)
 
 
 def code_passage(passage: str, model: str) -> dict | None:
