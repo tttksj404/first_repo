@@ -31,7 +31,7 @@ AUDIT_PROMPT = """너는 원문 대조 감사관이다. [원문]은 연구 문�
 JSON 하나만 출력: {"n_sentences": 정수, "counts": {"supported":0,"connector":0,"explanation":0,"unsupported":0,"distorted":0}, "problems": [{"sentence":"지문 문장 앞 30자","type":"unsupported|distorted","why":"한 줄"}]}
 """
 SOURCE_DIR = Path.home() / "Library/Mobile Documents/iCloud~md~obsidian/Documents/note/01. Areas/LEET-CBT/_sources"
-MAX_CONNECTORS = 3
+MAX_CONNECTORS = 4  # 기출 출제자 연결+평가 문장은 지문당 평균 3.4개(문장 정렬 13쌍)
 MAX_EXPLANATIONS = 3  # 기출 출제자는 원문에 없는 개념 설명을 평균 1.8문장 보탠다(원출처 역추적 20지문)
 MAX_SOURCE_CHARS = 150000
 

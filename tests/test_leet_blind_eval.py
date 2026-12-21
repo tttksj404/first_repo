@@ -249,7 +249,7 @@ class StyleProfileTests(unittest.TestCase):
 class SourceAuditTests(unittest.TestCase):
     def test_unsupported_and_connectors_fail(self) -> None:
         fails = audit_evaluate({"counts": {"supported": 20, "connector": 5, "unsupported": 2, "distorted": 0}})
-        self.assertEqual(fails, ["unsupported=2 (=0)", "connector=5 (≤3)"])
+        self.assertEqual(fails, ["unsupported=2 (=0)", "connector=5 (≤4)"])
 
     def test_clean_audit_passes(self) -> None:
         self.assertEqual(audit_evaluate({"counts": {"supported": 26, "connector": 2, "unsupported": 0, "distorted": 0}}), [])
@@ -324,3 +324,29 @@ class StructureGateTests(unittest.TestCase):
         self.assertEqual(len(fails), 3)
         same = dict(coded, paragraph_roles=plan["paragraph_roles"], n_positions=1, examples=2)
         self.assertEqual(sg.compare(plan, same), [])
+
+
+class StitchGateTests(unittest.TestCase):
+    def _align(self, ops, terms=1, marker="그런데", clause="정의"):
+        return {"sentences": [{"op": o, "terms_kept": terms, "marker": marker if i % 2 == 0 else "",
+                               "clause_insert": clause if i % 3 == 0 else "없음"} for i, o in enumerate(ops)]}
+
+    def test_real_like_passes(self) -> None:
+        import leet_stitch_gate as st
+        ops = ["병합", "재진술", "출제자설명", "출제자연결", "일반화", "직접차용", "재진술", "병합", "압축", "재진술"]
+        m = st.metrics(self._align(ops))
+        self.assertLessEqual(len(st.evaluate(m)), st.MAX_MISSES)
+
+    def test_copy_heavy_fails(self) -> None:
+        import leet_stitch_gate as st
+        ops = ["직접차용", "압축", "병합", "직접차용", "압축", "병합", "병합", "압축", "직접차용", "병합"]
+        m = st.metrics(self._align(ops, terms=4, marker="", clause="없음"))
+        misses = st.evaluate(m)
+        self.assertGreater(len(misses), st.MAX_MISSES)
+        self.assertIn("writer", misses)
+        self.assertIn("terms_per_sent", misses)
+
+    def test_out_of_source_sentences_excluded(self) -> None:
+        import leet_stitch_gate as st
+        m = st.metrics({"sentences": [{"op": "원문외"}, {"op": "재진술", "terms_kept": 2}]})
+        self.assertEqual(m["n"], 1)
