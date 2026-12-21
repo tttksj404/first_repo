@@ -54,11 +54,27 @@ def evaluate(audit: dict) -> list[str]:
     return fails
 
 
+def merge_audits(audits: list[dict]) -> dict:
+    """회차별 감사를 합친다. 수치는 회차 중 최댓값(가장 엄격한 판정), 문제 문장은 합집합이다."""
+    keys = ("supported", "connector", "unsupported", "distorted")
+    counts = {k: max((x.get("counts") or {}).get(k, 0) for x in audits) for k in keys}
+    seen, problems = set(), []
+    for x in audits:
+        for p in x.get("problems") or []:
+            key = (p.get("type"), (p.get("sentence") or "")[:15])
+            if key not in seen:
+                seen.add(key)
+                problems.append(p)
+    return {"counts": counts, "problems": problems}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("file", type=Path)
     ap.add_argument("--source", type=Path, help="원문 파일(기본: _sources/Day{번호}_*.md)")
     ap.add_argument("--model", default=os.environ.get("LEET_PROFILE_MODEL", "claude-opus-5-5"))
+    ap.add_argument("--runs", type=int, default=int(os.environ.get("LEET_AUDIT_RUNS", "2")),
+                    help="독립 감사 횟수. 모든 회차를 통과해야 PASS다(감사 결과가 회차마다 흔들려서 기본 2회)")
     a = ap.parse_args(argv)
     src = a.source or find_source(a.file)
     if not src or not src.exists():
@@ -68,15 +84,20 @@ def main(argv=None) -> int:
     text = src.read_text(encoding="utf-8")
     if len(text) > MAX_SOURCE_CHARS:
         print(f"source-audit WARN: 원문 {len(text)}자 중 앞 {MAX_SOURCE_CHARS}자만 대조", file=sys.stderr)
-    audit = None
-    for _ in range(2):
-        audit = extract_obj(run_coder(AUDIT_PROMPT + "\n[원문]\n" + text[:MAX_SOURCE_CHARS] + "\n\n[지문]\n" + passage, a.model))
-        if audit and "counts" in audit:
-            break
-    if not audit or "counts" not in audit:
-        print("source-audit ERROR: 감사 호출 실패", file=sys.stderr)
-        return 2
-    Path(str(a.file) + ".sourceaudit.json").write_text(json.dumps(audit, ensure_ascii=False, indent=1), encoding="utf-8")
+    audits = []
+    for _ in range(max(1, a.runs)):
+        one = None
+        for _ in range(2):
+            one = extract_obj(run_coder(AUDIT_PROMPT + "\n[원문]\n" + text[:MAX_SOURCE_CHARS] + "\n\n[지문]\n" + passage, a.model))
+            if one and "counts" in one:
+                break
+        if not one or "counts" not in one:
+            print("source-audit ERROR: 감사 호출 실패", file=sys.stderr)
+            return 2
+        audits.append(one)
+    audit = merge_audits(audits)
+    Path(str(a.file) + ".sourceaudit.json").write_text(json.dumps({**audit, "runs": audits}, ensure_ascii=False, indent=1),
+                                                       encoding="utf-8")
     fails = evaluate(audit)
     line = " ".join(f"{k}={v}" for k, v in audit["counts"].items())
     if fails:

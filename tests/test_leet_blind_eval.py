@@ -21,7 +21,7 @@ from leet_option_profile import profile as option_profile
 from leet_quality_critic import extract as extract_critic
 from leet_solve_gate import evaluate, extract_answers, render_masked
 from leet_source_audit import evaluate as audit_evaluate
-from leet_source_audit import find_source
+from leet_source_audit import find_source, merge_audits
 from leet_style_profile import (
     OPT_THRESHOLDS,
     option_advice,
@@ -253,6 +253,15 @@ class SourceAuditTests(unittest.TestCase):
 
     def test_clean_audit_passes(self) -> None:
         self.assertEqual(audit_evaluate({"counts": {"supported": 26, "connector": 2, "unsupported": 0, "distorted": 0}}), [])
+
+    def test_merge_takes_strictest_run(self) -> None:
+        a1 = {"counts": {"supported": 27, "connector": 1, "unsupported": 0, "distorted": 0}, "problems": []}
+        a2 = {"counts": {"supported": 26, "connector": 1, "unsupported": 0, "distorted": 1},
+              "problems": [{"type": "distorted", "sentence": "원문은 완화되기 어렵다고", "why": "양태 강화"}]}
+        m = merge_audits([a1, a2])
+        self.assertEqual(m["counts"]["distorted"], 1)
+        self.assertEqual(len(m["problems"]), 1)
+        self.assertEqual(audit_evaluate(m), ["distorted=1 (=0)"])
 
     def test_find_source_by_day(self) -> None:
         with tempfile.TemporaryDirectory() as d:
