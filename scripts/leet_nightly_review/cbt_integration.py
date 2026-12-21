@@ -40,6 +40,7 @@ def generate_daily_cbt(tomorrow: date, error_analysis: dict) -> str | None:
         '--model', CBT_MODEL,
         '--dangerously-skip-permissions',   # nightly 자동화이므로 권한 스킵
         '--no-session-persistence',         # 세션 저장 불필요
+        '--strict-mcp-config',              # quant MCP 서버 기동 차단(RAM 절약)
         '--max-budget-usd', CBT_MAX_BUDGET_USD,  # v7.1 실측 $2.8~3.6 (2026-12-20)
         prompt_parts[0],
     ]

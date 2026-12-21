@@ -76,7 +76,7 @@ def render_set(path: Path) -> str:
 
 
 def run_coder(prompt: str, model: str) -> str:
-    cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--model", model,
+    cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--strict-mcp-config", "--model", model,
            "--max-budget-usd", os.environ.get("LEET_PROFILE_MAX_BUDGET_USD", "2.0")]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     try:

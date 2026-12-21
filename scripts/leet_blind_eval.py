@@ -190,7 +190,7 @@ def run_judge(judge: str, prompt: str, workdir: Path) -> str:
                "-c", f'model_reasoning_effort="{os.environ.get("LEET_JUDGE_CODEX_EFFORT", "medium")}"',
                "-c", 'approval_policy="never"', "-"]
     elif judge in CLAUDE_JUDGE_MODELS:
-        cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence",
+        cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--strict-mcp-config",
                "--model", CLAUDE_JUDGE_MODELS[judge](),
                "--max-budget-usd", os.environ.get("LEET_JUDGE_MAX_BUDGET_USD", "2.0")]
     else:
