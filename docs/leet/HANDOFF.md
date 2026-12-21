@@ -85,6 +85,7 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
    - 진행: Day149(생명과학, TCR 운동학적 교정 모형, 원문 Shi·Yin·Chen 2024 Front. Immunol.) 완성. 5a·5g·5i·5c·5d(critic 6)·5e·5f 통과, 1,520자. ⚠ 5h n_positions 배정 0 대 실제 3(재결합·되먹임 수정 모형을 별개 입장으로 코딩, 3회 개정 후에도 남음).
    - 진행: Day146(사회학, 종교경제 모델의 적용 범위, 원문 Ng Ka Shing 2013 北海道大 研究論集 13) 완성. 전 게이트 통과(5a·5g·5h·5i·5c·5e·5f, 5i rewrite 0.15·terms 4.23 경고). 5d critic 5→5. 지문 1,501자·6문단. 5h·5i는 지문을 두 번 다시 써서 통과.
    - 진행: Day144(정치학, 비지배 자유와 동등 판단 테제, 원문 Moen 2020 ANU 박사논문 1장) 완성. 5a·5g·5c·5d(critic 6)·5f 통과. ⚠ 5h 결말 함의·적용→평가확정 판정, 5i writer 0.07·rewrite 0.04·terms 2.79 등 5지표 미달(재시도 한도 소진), 5e strong_lures 1(기준 2). 지문 1,672자.
+   - 진행: Day147(역사, 고임금 경제론과 수방적공의 임금, 원문 Humphries·Schneider 2016 Oxford WP 145 + 2020 EHR 응답) 완성. 전 게이트 통과(5h 골격 R2024_19-21 일치, 5i writer 0.07 경고, 5g connector 2, 5e strong_lures 2, critic 6). 지문 1,614자·6문단. 지문 3회, 선지 2회 개정.
 2. <보기> 설계 수정: 생성 <보기>의 사례 P~S가 지문 조건에 1:1로 대응한다는 판정자 지적이 있다. 2027 기출 <보기> 13개(`real/verbal_2027_clean.json`)를 코딩해 규칙과 게이트를 만든다.
 3. `cbt_integration._list_cbt_files` 경로 버그: `LEET-CBT/{언어이해,추리논증}/CBT_*.md`를 찾는데, 실제 파일은 `LEET-CBT/LEET_*_Day*.md`다.
 4. 문항 세트 전체(지문+문항) 블라인드 판정은 v9.5 이후 다시 해야 한다.
