@@ -87,6 +87,7 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
    - 진행: Day144(정치학, 비지배 자유와 동등 판단 테제, 원문 Moen 2020 ANU 박사논문 1장) 완성. 5a·5g·5c·5d(critic 6)·5f 통과. ⚠ 5h 결말 함의·적용→평가확정 판정, 5i writer 0.07·rewrite 0.04·terms 2.79 등 5지표 미달(재시도 한도 소진), 5e strong_lures 1(기준 2). 지문 1,672자.
    - 진행: Day147(역사, 고임금 경제론과 수방적공의 임금, 원문 Humphries·Schneider 2016 Oxford WP 145 + 2020 EHR 응답) 완성. 전 게이트 통과(5h 골격 R2024_19-21 일치, 5i writer 0.07 경고, 5g connector 2, 5e strong_lures 2, critic 6). 지문 1,609자·6문단. 지문 3회, 선지 2회 개정.
    - 진행: Day148(철학·윤리, 강압과 기준선, 원문 Anderson「Coercion」SEP §2.2–2.4) 완성. 5a·5g·5i(writer 0.06·terms 2.29 경고)·5c·5d(critic 6)·5f 통과, 1,694자·5문단. ⚠ 5h macro 배정 사상가논지재구성 대 실제 견해대립·평가(5회 코딩 중 1회만 일치, 나머지 항목은 통과). ⚠ 5e strong_lures 0~1(선지 개정 2회·문항 전면 재생성 2회 후에도 미달, 코더 판정 편차 큼).
+   - 진행: Day143(법학, 결과 발생의 불가능과 불능미수, 원문 대법원 2018도16002 전원합의체 판결) 완성. 전 게이트 통과(5a·5g connector 4·5h 골격 R2023_1-3 일치·5i writer 0.19·copy 0.31 경고·5c·5d critic 5→6·5e strong_lures 3·5f). 1,589자·5문단·26문장. 5h·5i는 같은 지문에서도 통과/실패가 갈려 4회 재작성 후 통과, 문항은 critic 지시로 1회 전면 재생성.
 2. <보기> 설계 수정: 생성 <보기>의 사례 P~S가 지문 조건에 1:1로 대응한다는 판정자 지적이 있다. 2027 기출 <보기> 13개(`real/verbal_2027_clean.json`)를 코딩해 규칙과 게이트를 만든다.
 3. `cbt_integration._list_cbt_files` 경로 버그: `LEET-CBT/{언어이해,추리논증}/CBT_*.md`를 찾는데, 실제 파일은 `LEET-CBT/LEET_*_Day*.md`다.
 4. 문항 세트 전체(지문+문항) 블라인드 판정은 v9.5 이후 다시 해야 한다.
