@@ -1,0 +1,78 @@
+{
+  "goal": "Recover local storage and preserve old large quant runtime data in private coin before deletion",
+  "authorized_by": "Current user request: git push to coin then delete local large quant runtime files",
+  "self_verification": "PASS",
+  "independent_codex_archive_verification": "PASS",
+  "external_fable5_audit": "PENDING; no actual Fable5 provider configured",
+  "publication": {
+    "repo": "tttksj404/coin",
+    "branch": "codex/storage-recovery-20261010",
+    "commit": "6eb9d73f15b1197e293318168218566761584c2d",
+    "tree": "c3b8ccc7a321d18564775893b6d39918fc945047",
+    "release": "https://github.com/tttksj404/coin/releases/tag/quant-runtime-storage-20261010",
+    "archive_sha256": "31036b91a74a1f28413e7f854c7fff3d93d34b2c4acf03bc617b9e722886ce27",
+    "downloaded_bytes": 871529165,
+    "manifest_sha256": "712b962cae479abca707bb3983a8c0bfbee2532efe857af9b16d4b27e07e2614"
+  },
+  "result": {
+    "checked_at_unix": 1791593085.72208,
+    "checks": {
+      "deletion_matches_authorized_manifest": true,
+      "all_deleted_runtime_targets_absent": true,
+      "all_tracked_runtime_files_unchanged": true,
+      "tracked_runtime_path_set_unchanged": true,
+      "protected_settings_and_roots_unchanged": true,
+      "coin_head_unchanged": true,
+      "coin_branch_unchanged": true,
+      "coin_worktree_status_unchanged": true,
+      "live_runtime_directory_preserved": true,
+      "live_runtime_process_present": true,
+      "remote_archive_matches_verified_hash": true,
+      "remote_git_manifest_matches_local": true,
+      "staging_archive_removed": true,
+      "headroom_at_least_12_gib": true
+    },
+    "all_checks_pass": true,
+    "initial_available_kib": 6807660,
+    "final_available_kib": 18135536,
+    "runtime_deleted_files": 142,
+    "runtime_deleted_bytes": 6605376669,
+    "removed_cache_allocated_kib": 3777272,
+    "tracked_runtime_files_verified": 2241,
+    "protected_roots_and_settings_verified": 17,
+    "tracked_changed": [],
+    "protected_changed": [],
+    "remote_commit": "6eb9d73f15b1197e293318168218566761584c2d",
+    "release_url": "https://github.com/tttksj404/coin/releases/tag/quant-runtime-storage-20261010",
+    "external_fable5_audit": "pending; no actual Fable5 provider configured",
+    "df": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   239362496 194886208  18135536    92% 2740914 181355360    1%   /System/Volumes/Data\n"
+  },
+  "resolved_findings": [
+    "3 JWT-shaped public-page files excluded from archive and retained locally",
+    "Exact source inode/mtime/size/SHA and live process checks repeated before deletion",
+    "Local staging archive removed after full remote download verification",
+    "Final verifier adapted to SHA256-string baseline format"
+  ],
+  "evidence": {
+    "contract": "/Users/tttksj/first_repo/.codex-fable5/packets/storage-recovery-20261010/contract.json",
+    "local_archive_members": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/archive-members-verification.json",
+    "remote_readback": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/remote-verification.json",
+    "deleted_files": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/deleted-runtime-files.jsonl",
+    "protected_source": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/git-protection-baseline.json",
+    "final_checks": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/final-verification.json",
+    "independent_postdelete": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/final-verifier-postdelete.json"
+  },
+  "writer_scope": "Only approved regenerable caches, 142 archived untracked generated files, and own staged archive removed; coin HEAD/current worktree preserved",
+  "independent_codex_postdelete_verification": "PASS",
+  "latest_disk_measurement": {
+    "measured_at_utc": "2026-10-10T00:51:02.286486+00:00",
+    "available_kib": 14816872,
+    "available_gib": 14.1,
+    "initial_available_kib": 6807660,
+    "minimum_headroom_kib": 12582912,
+    "headroom_pass": true,
+    "df": "Filesystem   1024-blocks      Used Available Capacity iused     ifree %iused  Mounted on\n/dev/disk3s5   239362496 198204868  14816872    94% 2758607 148168720    2%   /System/Volumes/Data\n",
+    "note": "Fresh readback after ongoing application and session writes; prior verification measurements are preserved."
+  },
+  "latest_disk_measurement_evidence": "/Users/tttksj/Library/Logs/CodexCleanup/storage-recovery-20261010-7b18701b/latest-disk-measurement.json"
+}

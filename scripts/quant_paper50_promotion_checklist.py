@@ -47,6 +47,20 @@ ACTION_PRIORITY = {
     "hold": 20,
 }
 
+MANDATORY_DIAGNOSIS_AXES = ["strategy_edge", "live_execution_parity"]
+
+REQUIRED_LIVE_PARITY_CHECKS = [
+    "same_exchange_market_data",
+    "actual_fill_reconciliation",
+    "tpsl_plan_audit",
+    "closed_order_source_join",
+    "spread_depth_basis_gate",
+    "volatility_circuit_breaker",
+    "exchange_data_latency_gate",
+    "external_position_policy",
+    "healthcheck_live_audit",
+]
+
 
 def _read_json(path: Path) -> dict[str, Any]:
     if not path.exists():
@@ -140,7 +154,13 @@ def _candidate(
     metrics: dict[str, Any] | None = None,
     blockers: list[str] | None = None,
     next_step: str = "continue_paper_observation",
+    diagnosis_axis: str = "strategy_edge",
 ) -> dict[str, Any]:
+    if diagnosis_axis not in MANDATORY_DIAGNOSIS_AXES:
+        diagnosis_axis = "strategy_edge"
+    if diagnosis_axis == "strategy_edge" and action in {"paper_candidate", "paper_tune_candidate"}:
+        if "live_parity_gate_before_any_live_deploy" not in next_step:
+            next_step = f"{next_step}+live_parity_gate_before_any_live_deploy"
     return {
         "id": id,
         "scope": scope,
@@ -152,6 +172,55 @@ def _candidate(
         "metrics": metrics or {},
         "blockers": blockers or [],
         "next_step": next_step,
+        "diagnosis_axis": diagnosis_axis,
+    }
+
+
+def _build_diagnosis_frame(safety: dict[str, Any], candidates: list[dict[str, Any]]) -> dict[str, Any]:
+    actions = {str(row.get("action")) for row in candidates}
+    strategy_blockers = sorted(
+        {
+            str(blocker)
+            for row in candidates
+            if row.get("diagnosis_axis") == "strategy_edge"
+            for blocker in list(row.get("blockers") or [])
+        }
+    )
+    if "paper_candidate" in actions or "paper_tune_candidate" in actions:
+        strategy_status = "paper_candidate_available"
+    elif "rollback_candidate" in actions:
+        strategy_status = "strategy_regression_candidate"
+    elif {"keep_tune", "watch_only", "post_tune_watch", "still_too_tight_watch", "capacity_watch"}.intersection(actions):
+        strategy_status = "strategy_evidence_maturing"
+    else:
+        strategy_status = "strategy_evidence_insufficient"
+
+    live_blockers = list(safety.get("blockers") or [])
+    if live_blockers:
+        live_status = "blocked"
+        live_recommendation = "fix_live_execution_parity_before_comparing_or_replacing_strategy"
+    elif "paper_candidate" in actions or "paper_tune_candidate" in actions:
+        live_status = "paper_safe_live_not_yet_proven"
+        live_recommendation = "run_required_live_parity_gate_before_any_live_deploy"
+    else:
+        live_status = "paper_safe_no_live_candidate"
+        live_recommendation = "continue_strategy_evidence_collection"
+
+    return {
+        "mandatory_axes": MANDATORY_DIAGNOSIS_AXES,
+        "strategy_edge": {
+            "status": strategy_status,
+            "candidate_actions": sorted(actions),
+            "blockers": strategy_blockers,
+            "question": "Is the strategy itself failing, overfit, or out of regime?",
+        },
+        "live_execution_parity": {
+            "status": live_status,
+            "blockers": live_blockers,
+            "required_before_live": REQUIRED_LIVE_PARITY_CHECKS,
+            "question": "Is live execution preserving the strategy signal, sizing, fills, TP/SL, and state?",
+            "recommendation": live_recommendation,
+        },
     }
 
 
@@ -568,6 +637,7 @@ def build_checklist(
                 metrics=safety,
                 blockers=list(safety["blockers"]),
                 next_step="stop_promotion_review_and_investigate_runtime",
+                diagnosis_axis="live_execution_parity",
             )
         )
     else:
@@ -607,12 +677,15 @@ def build_checklist(
     else:
         overall_action = "hold"
 
+    diagnosis_frame = _build_diagnosis_frame(safety, candidates)
+
     return {
         "generated_at": datetime.now(UTC).isoformat(),
         "mode": "paper50_promotion_checklist",
         "paper_only": True,
         "no_order_side_effects": True,
         "safety": safety,
+        "diagnosis_frame": diagnosis_frame,
         "market_regime": {
             "posture": dict(market_regime or {}).get("posture"),
             "core_avg_change_pct_24h": dict(market_regime or {}).get("core_avg_change_pct_24h"),
@@ -636,9 +709,28 @@ def _markdown(payload: dict[str, Any]) -> str:
         "",
         "Paper-only. This checklist does not place, test, cancel, or modify exchange orders.",
         "",
-        "## Top Candidates",
+        "## Diagnosis Frame",
+        "",
+        "Every promotion review must separate strategy edge from live execution parity.",
         "",
     ]
+    frame = dict(payload.get("diagnosis_frame") or {})
+    strategy_edge = dict(frame.get("strategy_edge") or {})
+    live_parity = dict(frame.get("live_execution_parity") or {})
+    lines.extend(
+        [
+            f"- Strategy edge: `{strategy_edge.get('status')}`",
+            f"- Live execution parity: `{live_parity.get('status')}`",
+            f"- Required before live: `{', '.join(live_parity.get('required_before_live') or [])}`",
+            "",
+        ]
+    )
+    lines.extend(
+        [
+            "## Top Candidates",
+            "",
+        ]
+    )
     for row in list(payload.get("candidates") or [])[:12]:
         metrics = dict(row.get("metrics") or {})
         metric_bits = []
@@ -663,7 +755,7 @@ def _markdown(payload: dict[str, Any]) -> str:
             metric_bits.append(f"post_worst={executable.get('worst_net_bps')}")
         blockers = ", ".join(row.get("blockers") or []) or "none"
         lines.append(
-            f"- `{row['action']}` `{row['id']}`: {row['reason']} "
+            f"- `{row.get('diagnosis_axis', 'strategy_edge')}` `{row['action']}` `{row['id']}`: {row['reason']} "
             f"({' '.join(metric_bits) if metric_bits else 'no metrics'}; blockers: {blockers})"
         )
     lines.append("")

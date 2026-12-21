@@ -307,6 +307,8 @@ class LivePaperSession:
     flush_interval_seconds: int = 15
     decisions: list[DecisionIntent] = field(default_factory=list)
     tested_orders: list[dict[str, object]] = field(default_factory=list)
+    live_parity_events: list[dict[str, object]] = field(default_factory=list)
+    live_parity_issues: list[dict[str, object]] = field(default_factory=list)
     account_snapshot: dict[str, object] = field(default_factory=dict)
     open_orders_snapshot: dict[str, object] = field(default_factory=dict)
     capital_report: dict[str, object] = field(default_factory=dict)
@@ -401,6 +403,318 @@ class LivePaperSession:
 
     def _paper_verification_mode_enabled(self) -> bool:
         return self._paper_verification_equity_override() is not None
+
+    def _paper_live_parity_mode_enabled(self) -> bool:
+        if not self._paper_verification_mode_enabled() or self.live_order_executor is not None:
+            return False
+        raw = str(os.environ.get("QUANT_PAPER_LIVE_PARITY_MODE", "") or "").strip().lower()
+        return raw in {"1", "true", "yes", "on"}
+
+    def _paper_live_parity_summary(self) -> dict[str, object]:
+        enabled = self._paper_live_parity_mode_enabled()
+        entry_events = [
+            event
+            for event in self.live_parity_events
+            if str(event.get("event_type", "")) == "entry_payload_preview"
+        ]
+        external_lockouts = [
+            event
+            for event in self.live_parity_events
+            if str(event.get("event_type", "")) == "external_position_lockout"
+        ]
+        order_payload_count = sum(1 for event in entry_events if event.get("order_params"))
+        protection_payload_count = sum(
+            len(event.get("protection_payloads") or [])
+            for event in entry_events
+            if isinstance(event.get("protection_payloads"), list)
+        )
+        blocked_entry_count = sum(
+            1
+            for issue in self.live_parity_issues
+            if str(issue.get("stage", "")) == "entry_payload_preview"
+        )
+        issue_count = len(self.live_parity_issues)
+        if not enabled:
+            status = "disabled"
+            passed = False
+        elif issue_count > 0:
+            status = "blocked"
+            passed = False
+        elif not entry_events:
+            status = "awaiting_entry"
+            passed = False
+        else:
+            status = "pass"
+            passed = True
+        return {
+            "enabled": enabled,
+            "pass": passed,
+            "status": status,
+            "entry_event_count": len(entry_events),
+            "order_payload_count": order_payload_count,
+            "protection_payload_count": protection_payload_count,
+            "external_position_lockout_count": len(external_lockouts),
+            "blocked_entry_count": blocked_entry_count,
+            "issue_count": issue_count,
+            "recent_events": self.live_parity_events[-20:],
+            "recent_issues": self.live_parity_issues[-20:],
+        }
+
+    def _append_live_parity_event(self, payload: dict[str, object]) -> None:
+        self.live_parity_events.append(payload)
+        if self.log_store is not None:
+            self.log_store.append("live_parity_gate", payload)
+
+    def _append_live_parity_issue(self, payload: dict[str, object]) -> None:
+        self.live_parity_issues.append(payload)
+        if self.log_store is not None:
+            self.log_store.append("live_parity_gate", payload)
+
+    def _paper_live_parity_quantity_from_order_params(self, order_params: dict[str, Any]) -> float:
+        for key in ("quantity", "size"):
+            value = order_params.get(key)
+            if value in (None, ""):
+                continue
+            try:
+                return max(float(value), 0.0)
+            except (TypeError, ValueError):
+                continue
+        return 0.0
+
+    def _paper_live_parity_float_env(self, name: str, default: float, *, minimum: float = 0.0) -> float:
+        raw = str(os.environ.get(name, "") or "").strip()
+        if not raw:
+            return default
+        try:
+            return max(float(raw), minimum)
+        except (TypeError, ValueError):
+            return default
+
+    def _paper_live_parity_fill_stress(
+        self,
+        *,
+        decision: DecisionIntent,
+        reference_price: float,
+        state: Any | None,
+    ) -> tuple[bool, dict[str, object]]:
+        top_of_book = getattr(state, "top_of_book", None)
+        bid_price = float(getattr(top_of_book, "bid_price", 0.0) or 0.0)
+        ask_price = float(getattr(top_of_book, "ask_price", 0.0) or 0.0)
+        bid_qty = float(getattr(top_of_book, "bid_qty", 0.0) or 0.0)
+        ask_qty = float(getattr(top_of_book, "ask_qty", 0.0) or 0.0)
+        if reference_price <= 0.0 or bid_price <= 0.0 or ask_price <= 0.0 or bid_qty <= 0.0 or ask_qty <= 0.0:
+            return False, {
+                "reason": "LIVE_PARITY_TOP_OF_BOOK_MISSING",
+                "message": "Paper live-parity mode requires a valid top-of-book snapshot for fill stress.",
+                "reference_price": reference_price,
+                "bid_price": bid_price,
+                "ask_price": ask_price,
+                "bid_qty": bid_qty,
+                "ask_qty": ask_qty,
+            }
+        side_price = ask_price if decision.side == "long" else bid_price
+        side_qty = ask_qty if decision.side == "long" else bid_qty
+        available_notional = max(side_price * side_qty, 0.0)
+        requested_notional = max(float(decision.order_intent_notional_usd), 0.0)
+        fill_ratio = 1.0 if requested_notional <= 0.0 else min(available_notional / requested_notional, 1.0)
+        latency_bps = self._paper_live_parity_float_env("QUANT_PAPER_LIVE_PARITY_LATENCY_BPS", 2.0)
+        if decision.side == "short":
+            simulated_fill_price = side_price * max(0.0, 1.0 - latency_bps / 10000.0)
+            simulated_slippage_bps = max((reference_price - simulated_fill_price) / reference_price * 10000.0, 0.0)
+        else:
+            simulated_fill_price = side_price * (1.0 + latency_bps / 10000.0)
+            simulated_slippage_bps = max((simulated_fill_price - reference_price) / reference_price * 10000.0, 0.0)
+        mid_price = (bid_price + ask_price) / 2.0
+        spread_bps = (ask_price - bid_price) / mid_price * 10000.0 if mid_price > 0.0 else 0.0
+        fill_stress = {
+            "reference_price": round(reference_price, 10),
+            "bid_price": round(bid_price, 10),
+            "ask_price": round(ask_price, 10),
+            "bid_qty": round(bid_qty, 10),
+            "ask_qty": round(ask_qty, 10),
+            "available_notional_usd": round(available_notional, 6),
+            "requested_notional_usd": round(requested_notional, 6),
+            "fill_ratio": round(fill_ratio, 6),
+            "latency_bps": round(latency_bps, 6),
+            "simulated_fill_price": round(simulated_fill_price, 10),
+            "simulated_slippage_bps": round(simulated_slippage_bps, 6),
+            "spread_bps": round(spread_bps, 6),
+        }
+        min_fill_ratio = self._paper_live_parity_float_env(
+            "QUANT_PAPER_LIVE_PARITY_MIN_FILL_RATIO",
+            0.95,
+            minimum=0.0,
+        )
+        max_slippage_bps = self._paper_live_parity_float_env(
+            "QUANT_PAPER_LIVE_PARITY_MAX_SLIPPAGE_BPS",
+            25.0,
+            minimum=0.0,
+        )
+        if fill_ratio < min_fill_ratio:
+            return False, {
+                "reason": "LIVE_PARITY_PARTIAL_FILL_RISK",
+                "message": "Top-of-book depth would likely produce a partial live fill.",
+                "threshold": min_fill_ratio,
+                **fill_stress,
+            }
+        if max_slippage_bps > 0.0 and simulated_slippage_bps > max_slippage_bps:
+            return False, {
+                "reason": "LIVE_PARITY_SLIPPAGE_RISK",
+                "message": "Spread plus latency stress exceeds the live-parity slippage limit.",
+                "threshold": max_slippage_bps,
+                **fill_stress,
+            }
+        return True, fill_stress
+
+    def _paper_live_parity_validate_entry(
+        self,
+        *,
+        decision: DecisionIntent,
+        reference_price: float,
+        timestamp: datetime,
+        state: Any | None = None,
+    ) -> bool:
+        if not self._paper_live_parity_mode_enabled():
+            return True
+        if decision.final_mode not in {"spot", "futures"} or decision.side not in {"long", "short"}:
+            return True
+        if self.rest_client is None:
+            self._append_live_parity_issue(
+                {
+                    "event_type": "entry_payload_issue",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": decision.symbol,
+                    "market": decision.final_mode,
+                    "stage": "entry_payload_preview",
+                    "reason": "LIVE_PARITY_REST_CLIENT_MISSING",
+                    "message": "Paper live-parity mode requires a REST client to build live-equivalent order payloads.",
+                }
+            )
+            return False
+        adapter = DecisionLiveOrderAdapter(
+            self.rest_client,  # type: ignore[arg-type]
+            self.runtime.paper_service.settings,
+        )
+        try:
+            built = adapter.build_order_params(
+                decision=decision,
+                reference_price=reference_price,
+            )
+        except Exception as exc:
+            self._append_live_parity_issue(
+                {
+                    "event_type": "entry_payload_issue",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": decision.symbol,
+                    "market": decision.final_mode,
+                    "stage": "entry_payload_preview",
+                    "reason": "LIVE_ORDER_PAYLOAD_ERROR",
+                    "message": repr(exc),
+                }
+            )
+            return False
+        if built is None:
+            preflight_rejection = adapter.pop_last_preflight_rejection() or {}
+            reason = str(preflight_rejection.get("reason", "LIVE_ORDER_PAYLOAD_REJECTED") or "LIVE_ORDER_PAYLOAD_REJECTED")
+            self._append_live_parity_issue(
+                {
+                    "event_type": "entry_payload_issue",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": decision.symbol,
+                    "market": decision.final_mode,
+                    "stage": "entry_payload_preview",
+                    "reason": reason,
+                    "message": str(preflight_rejection.get("message", reason) or reason),
+                    "preflight_rejection": dict(preflight_rejection),
+                }
+            )
+            return False
+        market, order_params = built
+        missing_fields: list[str] = []
+        required_order_fields = ["symbol", "side", "orderType", "clientOid"]
+        if market == "futures" and adapter._exchange_id() == "bitget":
+            required_order_fields.extend(["productType", "marginCoin", "marginMode", "tradeSide", "size"])
+        for field_name in required_order_fields:
+            if order_params.get(field_name) in (None, ""):
+                missing_fields.append(field_name)
+        protection_payloads: tuple[tuple[str, dict[str, Any]], ...] = ()
+        quantity = self._paper_live_parity_quantity_from_order_params(order_params)
+        if market == "futures" and adapter._exchange_id() == "bitget":
+            if str(order_params.get("tradeSide", "")).lower() != "open":
+                missing_fields.append("tradeSide=open")
+            if adapter._bitget_reduce_only_value(order_params) != "NO":
+                missing_fields.append("reduceOnly=NO")
+            protection_payloads = adapter._build_bitget_protection_payloads(
+                decision=decision,
+                reference_price=reference_price,
+                quantity=quantity,
+            )
+            if not protection_payloads:
+                missing_fields.append("protection_payloads")
+            else:
+                futures_protection = protection_payloads[0][1]
+                if futures_protection.get("stopSurplusTriggerPrice") in (None, ""):
+                    missing_fields.append("stopSurplusTriggerPrice")
+                if futures_protection.get("stopLossTriggerPrice") in (None, ""):
+                    missing_fields.append("stopLossTriggerPrice")
+                if futures_protection.get("holdSide") not in {"long", "short"}:
+                    missing_fields.append("holdSide")
+        if missing_fields:
+            self._append_live_parity_issue(
+                {
+                    "event_type": "entry_payload_issue",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": decision.symbol,
+                    "market": market,
+                    "stage": "entry_payload_preview",
+                    "reason": "LIVE_PARITY_PAYLOAD_INCOMPLETE",
+                    "message": "Live-equivalent paper entry payload is missing required order or TP/SL fields.",
+                    "missing_fields": sorted(set(missing_fields)),
+                    "order_params": dict(order_params),
+                }
+            )
+            return False
+        fill_stress_ok, fill_stress = self._paper_live_parity_fill_stress(
+            decision=decision,
+            reference_price=reference_price,
+            state=state,
+        )
+        if not fill_stress_ok:
+            reason = str(fill_stress.get("reason", "LIVE_PARITY_FILL_STRESS_FAILED") or "LIVE_PARITY_FILL_STRESS_FAILED")
+            self._append_live_parity_issue(
+                {
+                    "event_type": "entry_payload_issue",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": decision.symbol,
+                    "market": market,
+                    "stage": "entry_payload_preview",
+                    "reason": reason,
+                    "message": str(fill_stress.get("message", reason) or reason),
+                    "fill_stress": dict(fill_stress),
+                    "order_params": dict(order_params),
+                }
+            )
+            return False
+        self._append_live_parity_event(
+            {
+                "event_type": "entry_payload_preview",
+                "timestamp": timestamp.isoformat(),
+                "symbol": decision.symbol,
+                "market": market,
+                "side": decision.side,
+                "reference_price": reference_price,
+                "notional_usd": decision.order_intent_notional_usd,
+                "quantity": quantity,
+                "planned_leverage": max(int(decision.planned_leverage), 0),
+                "order_params": dict(order_params),
+                "fill_stress": dict(fill_stress),
+                "protection_payloads": [
+                    {"market": protection_market, "request": dict(protection_request)}
+                    for protection_market, protection_request in protection_payloads
+                ],
+            }
+        )
+        return True
 
     def _paper_verification_continue_decisions_after_kill_switch(self) -> bool:
         if not self._paper_verification_mode_enabled() or self.live_order_executor is not None:
@@ -1169,6 +1483,8 @@ class LivePaperSession:
         summary["reference_price_guard"] = reference_price_guard
         summary["macro_runtime"] = macro_runtime
         summary["execution_quality"] = self._execution_quality_snapshot()
+        live_parity_gate = self._paper_live_parity_summary()
+        summary["live_parity_gate"] = live_parity_gate
         current_equity = self._extract_total_usdt_equity()
         summary["session_start_equity_usdt"] = self.session_start_equity_usdt
         summary["session_current_equity_usdt"] = current_equity
@@ -1280,6 +1596,7 @@ class LivePaperSession:
                 "futures_missing_in_paper_counts": dict(sorted(self.futures_missing_in_paper_counts.items())),
                 "futures_missing_on_exchange_counts": dict(sorted(self.futures_missing_on_exchange_counts.items())),
                 "reference_price_guard": reference_price_guard,
+                "live_parity_gate": live_parity_gate,
                 "self_healing": self_healing_status,
                 "macro_runtime": macro_runtime,
                 "execution_quality": summary["execution_quality"],
@@ -1317,6 +1634,7 @@ class LivePaperSession:
                 "pending_external_futures_positions": summary["pending_external_futures_positions"],
                 "capital_report": self.capital_report,
                 "reference_price_guard": reference_price_guard,
+                "live_parity_gate": live_parity_gate,
                 "self_healing": self_healing_status,
                 "macro_runtime": macro_runtime,
                 "execution_quality": summary["execution_quality"],
@@ -5902,12 +6220,12 @@ class LivePaperSession:
             # startup_recovery=True: these positions exist on exchange but are not in our persisted
             # state — most likely strategy positions whose state was lost (crash / state corruption).
             # They must NOT be marked as external manual adoptions.
-            self._reconcile_missing_in_paper_position(
+            if self._reconcile_missing_in_paper_position(
                 position=live_positions_by_symbol[symbol],
                 persisted_cycles=0,
                 startup_recovery=True,
-            )
-            restored += 1
+            ):
+                restored += 1
         active_paper_symbols = set(self._open_paper_futures_positions_by_symbol())
         self.futures_missing_in_paper_counts = {
             str(symbol): int(count)
@@ -5927,10 +6245,10 @@ class LivePaperSession:
         position: dict[str, Any],
         persisted_cycles: int,
         startup_recovery: bool = False,
-    ) -> None:
-        # startup_recovery bypasses disable_position_adoption: positions found on exchange at startup
-        # whose state was lost are strategy-owned, not external manual positions.
-        if not startup_recovery and self.runtime.paper_service.settings.disable_position_adoption:
+    ) -> bool:
+        # disable_position_adoption must cover startup recovery too: a missing runtime
+        # snapshot is not enough proof that an exchange position is strategy-owned.
+        if self.runtime.paper_service.settings.disable_position_adoption:
             symbol = str(position.get("symbol", ""))
             if self.log_store is not None:
                 self.log_store.append(
@@ -5943,15 +6261,15 @@ class LivePaperSession:
                         "reason": "disable_position_adoption=true",
                     },
                 )
-            return
+            return False
         paper_position = self._build_reconciled_paper_position(
             position=position, startup_recovery=startup_recovery
         )
         if paper_position is None:
-            return
+            return False
         existing = self.paper_positions.get(paper_position.symbol)
         if existing is not None:
-            return
+            return False
         self.paper_positions[paper_position.symbol] = paper_position
         self._reserve_capacity_for_reconciled_position(paper_position)
         self.self_healing.record_mismatch_recovery(
@@ -5982,6 +6300,7 @@ class LivePaperSession:
                     "adoption_grace_until": paper_position.adoption_grace_until,
                 },
             )
+        return True
 
     def _cleanup_missing_on_exchange_position(self, *, symbol: str, now: datetime, reason: str) -> None:
         paper_position = self.paper_positions.pop(symbol, None)
@@ -8791,6 +9110,17 @@ class LivePaperSession:
             and existing_paper_position is None
             and self._find_live_futures_position(managed_decision.symbol) is not None
         )
+        if pending_external_live_position and self._paper_live_parity_mode_enabled():
+            self._append_live_parity_event(
+                {
+                    "event_type": "external_position_lockout",
+                    "timestamp": timestamp.isoformat(),
+                    "symbol": managed_decision.symbol,
+                    "market": managed_decision.final_mode,
+                    "side": managed_decision.side,
+                    "message": "Paper entry blocked because an unmanaged live futures position already exists for the symbol.",
+                }
+            )
         allow_new_submission = False
         pyramid_requested = False
         can_open_new_paper_position = True
@@ -9115,6 +9445,19 @@ class LivePaperSession:
                                 reason="STALE_FINGERPRINT_SUPPRESSION",
                                 fingerprint=fingerprint,
                             )
+        if (
+            self.live_order_executor is None
+            and state is not None
+            and allow_new_submission
+            and not self._paper_live_parity_validate_entry(
+                decision=prepared_execution_decision,
+                reference_price=state.last_trade_price,
+                timestamp=timestamp,
+                state=state,
+            )
+        ):
+            allow_new_submission = False
+            pyramid_requested = False
         if self.order_tester is not None and state is not None and allow_new_submission:
             test_decision = prepared_execution_decision
             if test_decision.final_mode in {"spot", "futures"} and test_decision.order_intent_notional_usd > 0:

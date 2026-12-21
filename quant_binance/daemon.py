@@ -194,6 +194,40 @@ def _runtime_snapshot_futures_position_keys(
     return keys
 
 
+def _configured_external_futures_position_keys() -> set[tuple[str, str]]:
+    raw = os.environ.get("QUANT_ALLOWED_EXTERNAL_FUTURES_POSITIONS", "")
+    keys: set[tuple[str, str]] = set()
+    for token in raw.replace(";", ",").split(","):
+        item = token.strip()
+        if not item:
+            continue
+        symbol, sep, side_raw = item.partition(":")
+        symbol = symbol.strip().upper()
+        side = side_raw.strip().lower() if sep else ""
+        if side in {"buy", "long"}:
+            side = "long"
+        elif side in {"sell", "short"}:
+            side = "short"
+        elif side:
+            continue
+        if symbol:
+            keys.add((symbol, side))
+    return keys
+
+
+def _configured_external_client_oid_prefixes() -> tuple[str, ...]:
+    raw = os.environ.get("QUANT_ALLOWED_EXTERNAL_POSITION_CLIENT_OID_PREFIXES", "")
+    return tuple(prefix.strip() for prefix in raw.replace(";", ",").split(",") if prefix.strip())
+
+
+def _live_position_client_oid(position: dict[str, Any]) -> str:
+    for key in ("clientOid", "client_oid", "clientOrderId", "client_order_id"):
+        value = str(position.get(key, "") or "").strip()
+        if value:
+            return value
+    return ""
+
+
 def _enforce_strict_startup_position_block(
     *,
     session: LivePaperSession,
@@ -212,12 +246,19 @@ def _enforce_strict_startup_position_block(
         state_payload=state_payload,
         summary_payload=summary_payload,
     )
+    allowed_external_keys = _configured_external_futures_position_keys()
+    allowed_client_oid_prefixes = _configured_external_client_oid_prefixes()
     unexpected: list[str] = []
     for symbol, position in sorted(live_positions.items()):
         side = session._normalize_live_position_side(position)
         key = (symbol, side)
         wildcard_key = (symbol, "")
         if key in snapshot_keys or wildcard_key in snapshot_keys:
+            continue
+        if key in allowed_external_keys or wildcard_key in allowed_external_keys:
+            continue
+        client_oid = _live_position_client_oid(position)
+        if client_oid and client_oid.startswith(allowed_client_oid_prefixes):
             continue
         unexpected.append(f"{symbol}:{side}" if side else symbol)
     if unexpected:

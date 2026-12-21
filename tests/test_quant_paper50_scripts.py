@@ -574,6 +574,46 @@ class QuantPaper50ScriptTests(unittest.TestCase):
         self.assertEqual(payload["overall_action"], "halt_review")
         self.assertEqual(payload["candidates"][0]["action"], "halt_review")
         self.assertIn("live_orders_present", payload["candidates"][0]["blockers"])
+        self.assertEqual(payload["candidates"][0]["diagnosis_axis"], "live_execution_parity")
+        self.assertEqual(payload["diagnosis_frame"]["live_execution_parity"]["status"], "blocked")
+
+    def test_promotion_checklist_always_splits_strategy_edge_from_live_execution_parity(self) -> None:
+        payload = promotion_checklist.build_checklist(
+            monitor_status={
+                "heartbeats": {"live_orders": 0, "tested_orders": 0, "decisions": 10},
+                "bitget": {"positions": []},
+            },
+            external_alpha={},
+            overlay_report={
+                "leg_stats": [
+                    {
+                        "key": "BTCUSDT|oi_exhaustion_reversion|short",
+                        "matched_count": 14,
+                        "avg_ret15_bps": 6.5,
+                        "win15_rate": 0.714286,
+                        "worst_ret15_bps": -8.0,
+                        "latest_ret15_bps": 3.0,
+                        "verdict": "paper_short_overlay_watch",
+                    }
+                ]
+            },
+            side_scorecard={},
+            filter_guard_state={},
+            filter_guard_latest={},
+        )
+
+        frame = payload["diagnosis_frame"]
+        self.assertEqual(frame["mandatory_axes"], ["strategy_edge", "live_execution_parity"])
+        self.assertEqual(frame["strategy_edge"]["status"], "paper_candidate_available")
+        self.assertEqual(frame["live_execution_parity"]["status"], "paper_safe_live_not_yet_proven")
+        self.assertIn("same_exchange_market_data", frame["live_execution_parity"]["required_before_live"])
+        self.assertIn("tpsl_plan_audit", frame["live_execution_parity"]["required_before_live"])
+        self.assertIn("closed_order_source_join", frame["live_execution_parity"]["required_before_live"])
+        self.assertIn("spread_depth_basis_gate", frame["live_execution_parity"]["required_before_live"])
+        self.assertIn("volatility_circuit_breaker", frame["live_execution_parity"]["required_before_live"])
+        candidate = payload["candidates"][0]
+        self.assertEqual(candidate["diagnosis_axis"], "strategy_edge")
+        self.assertIn("live_parity_gate_before_any_live_deploy", candidate["next_step"])
 
     def test_post_tune_feedback_flags_bad_post_apply_entries_for_rollback(self) -> None:
         payload = post_tune_feedback.build_feedback(

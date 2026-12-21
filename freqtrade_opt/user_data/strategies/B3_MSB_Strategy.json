@@ -17,18 +17,18 @@
       "max_open_trades": 3
     },
     "buy": {
-      "adx_min": 4,
-      "atr_sl_mult": 2.8,
-      "atr_tp_mult": 4.2,
-      "breakout_buffer": 0.17,
-      "min_swing_atr": 0.4,
-      "rsi_lower": 22,
-      "rsi_upper": 60,
-      "swing_window": 13,
-      "use_ema_filter": false,
-      "vol_z_min": 0.8
+      "adx_min": 34,
+      "atr_sl_mult": 1.4,
+      "atr_tp_mult": 5.1,
+      "breakout_buffer": 0.47,
+      "min_swing_atr": 1.1,
+      "rsi_lower": 37,
+      "rsi_upper": 73,
+      "swing_window": 36,
+      "use_ema_filter": true,
+      "vol_z_min": 1.0
     }
   },
   "ft_stratparam_v": 1,
-  "export_time": "2026-04-13 13:25:20.208343+00:00"
+  "export_time": "2026-09-30 18:52:36.356046+00:00"
 }

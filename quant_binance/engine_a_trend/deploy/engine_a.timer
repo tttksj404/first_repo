@@ -1,0 +1,10 @@
+[Unit]
+Description=Engine A daily run — 00:10 UTC (after daily candle close)
+
+[Timer]
+OnCalendar=*-*-* 00:10:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,23 @@
+{
+  "cash": 7.48,
+  "positions": {
+    "BTC": 0.0,
+    "ETH": 0.0
+  },
+  "day_start_equity": 7.48,
+  "date": "2026-06-18",
+  "halted": false,
+  "halt_reason": null,
+  "history": [
+    {
+      "date": "2026-06-18",
+      "equity": 7.48,
+      "gross": 0.0,
+      "exposure_pct": 0.0,
+      "orders": [],
+      "halted": false,
+      "reason": null,
+      "dry_run": true
+    }
+  ]
+}

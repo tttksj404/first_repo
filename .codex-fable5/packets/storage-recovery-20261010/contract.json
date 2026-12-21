@@ -1,0 +1,19 @@
+{
+  "route": "three-pass-audit",
+  "goal": "Recover local disk space while preserving authorized large quant runtime evidence in private tttksj404/coin",
+  "authorization": "User explicitly requested git push to coin then local deletion of large quant runtime files",
+  "source_root": "/Users/tttksj/first_repo",
+  "source_allowlist": ["quant_runtime*"],
+  "destination_repo": "tttksj404/coin",
+  "branch": "codex/storage-recovery-20261010",
+  "archive_delivery": "Private GitHub Release assets plus manifest and restoration instructions committed and pushed to coin",
+  "exclusions": ["secrets and credentials", "active process paths", "recent mutable files", "symlinks", "dependency caches", "source and configuration files from deletion"],
+  "delete_policy": "Only archived untracked generated files older than 7 days, exact manifest SHA256 rechecked after remote verification; preserve tracked files and runtime configuration",
+  "acceptance": ["repository remains private", "archive member hashes match source", "remote branch commit and tree match pushed manifest", "independent download matches archive SHA256", "authorized deletion targets unchanged and inactive", "protected settings, source, personal files and live workloads preserved", "fresh df shows at least 12 GiB free"],
+  "non_goals": ["trading or financial research", "changing current coin branch or unrelated work", "deleting existing Git history", "changing Claude permission settings"],
+  "budget": {"max_iterations": 3, "max_agents": 1, "minutes": 35},
+  "pass_1": "inventory and private remote baseline recorded in CodexCleanup log directory",
+  "pass_2": "create secret-screened immutable archive; upload and git push; verify; remove verified generated local files",
+  "pass_3": "fresh independent verifier plus filesystem and remote readback",
+  "external_fable5": "No actual Fable5 provider configured; Claude CLI is logged in with a different configured model; external Fable5 audit remains pending"
+}

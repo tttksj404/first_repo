@@ -731,6 +731,27 @@ class BitgetRestClient:
             normalized.update(data)
         return normalized
 
+    def set_margin_mode(self, *, symbol: str, mode: str = "isolated") -> dict[str, Any]:
+        """Set isolated/crossed margin mode for a symbol at the account endpoint.
+
+        Mirrors set_futures_leverage: signed POST to set-margin-mode. Returns the
+        raw payload so callers can verify code==00000 (Bitget rejects the switch
+        while a position/open order exists, which the caller must treat as fatal).
+        """
+        payload = self.send(
+            self.build_signed_request(
+                path="/api/v2/mix/account/set-margin-mode",
+                method="POST",
+                body_params={
+                    "symbol": symbol,
+                    "productType": self.contract_config.product_type,
+                    "marginCoin": self.contract_config.margin_coin,
+                    "marginMode": str(mode),
+                },
+            )
+        )
+        return payload
+
     def get_max_openable_quantity(
         self,
         *,

@@ -4,9 +4,11 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Final
 
 VAULT = Path('/Users/tttksj/Library/Mobile Documents/iCloud~md~obsidian/Documents/note')
-BASE = VAULT / 'Algorithms'
+ALGORITHM_PATH: Final = '01. Areas/코딩테스트/02. 삼성형 90일 훈련'
+BASE = VAULT / ALGORITHM_PATH
 DAILY = BASE / 'Daily'
 PLANS = BASE / 'Plans'
 TRACKERS = BASE / 'Trackers'
@@ -69,9 +71,9 @@ def daily_note(day: date, offset: int) -> str:
         '- 내일 보완할 것:',
         '',
         '## 링크',
-        '- [[Algorithms/00 Master Index]]',
-        '- [[Algorithms/Trackers/Daily Loop]]',
-        '- [[Algorithms/Trackers/Weekly Tracker]]',
+        f'- [[{ALGORITHM_PATH}/00 Master Index]]',
+        f'- [[{ALGORITHM_PATH}/Trackers/Daily Loop]]',
+        f'- [[{ALGORITHM_PATH}/Trackers/Weekly Tracker]]',
     ]
     return '\n'.join(lines) + '\n'
 
@@ -89,7 +91,7 @@ def write_master_plan() -> None:
     lines = ['# 90-Day Execution Map', '', '## 개요', '- 삼성 A형 + 기업 코테 합격용 90일 루프', '']
     for offset in range(TOTAL_DAYS):
         day = START_DATE + timedelta(days=offset)
-        lines.append(f'- Day {offset+1:02d} — [[Algorithms/Daily/{day.isoformat()}]] ({phase_for(offset)})')
+        lines.append(f'- Day {offset+1:02d} — [[{ALGORITHM_PATH}/Daily/{day.isoformat()}]] ({phase_for(offset)})')
     plan.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
@@ -100,9 +102,9 @@ def update_today(target: date | None = None) -> Path:
     if current > START_DATE + timedelta(days=TOTAL_DAYS - 1):
         current = START_DATE + timedelta(days=TOTAL_DAYS - 1)
     today_path = DAILY / 'Today.md'
-    relative = f'[[Algorithms/Daily/{current.isoformat()}]]'
+    relative = f'[[{ALGORITHM_PATH}/Daily/{current.isoformat()}]]'
     next_day = current + timedelta(days=1)
-    next_link = f'[[Algorithms/Daily/{next_day.isoformat()}]]' if next_day <= START_DATE + timedelta(days=TOTAL_DAYS - 1) else '(90일 플랜 종료)'
+    next_link = f'[[{ALGORITHM_PATH}/Daily/{next_day.isoformat()}]]' if next_day <= START_DATE + timedelta(days=TOTAL_DAYS - 1) else '(90일 플랜 종료)'
     text = f'''# Today
 
 오늘 바로 열어야 할 노트:

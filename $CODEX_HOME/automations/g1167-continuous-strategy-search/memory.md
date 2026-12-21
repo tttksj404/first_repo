@@ -1,0 +1,53 @@
+# g1167-continuous-strategy-search memory
+- Last run (UTC): 2026-05-16T11:20:40+00:00
+- Completed: offline-only expansion rerank using local artifacts (network blocked for Bitget DNS).
+- New frontier axes: stress100bps extension, family-diversification filter, BTC/ETH anchor filter, slot-budget governance.
+- Paper slot status: launchctl no match; process-table blocked by sandbox; local arm summaries indicate stale/inactive slots (B~H).
+- Decision: do not start new Oracle paper services; emit promotion request recommending stale slot replacement first.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous_expansion_run_20260516T112040Z.json | /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous_expansion_run_20260516T112040Z.md | /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous/continuous_expansion_latest.json
+- Last run (UTC): 2026-05-16T12:22:45+00:00
+- Completed: offline-only continuous expansion rerank from cached 1h Bitget portfolio passers with stricter frontier gates.
+- New frontier axes: stress120bps extension, liquidity spread/depth floor filter, recent10-week consistency gate, refreshed stale-slot replacement priority.
+- Paper slot status: launchctl match=0, local artifact slots=7, all arm summaries stale (2026-04-26), conservative budget max=2 -> no free slot.
+- Decision: no Oracle paper start; promotion request requires pause/replace weakest stale slot first (armB/armC paths).
+- Runtime: ~12 minutes including evidence refresh and artifact writes.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous_expansion_run_20260516T122245Z.json | /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous_expansion_run_20260516T122245Z.md | /Users/tttksj/first_repo/quant_runtime/output/g1167_continuous/continuous_expansion_latest.json
+- Last run (UTC): 2026-05-16T13:31:33+00:00
+- Completed: non-G1167 frontier expansion with fresh offline executions (pair stat-arb OOS + surge reversal multi-cost stress) and cached reflexive reassessment.
+- New frontier axes: pair relative-value neutrality, failed-surge reversal cost curve (40/60/80/100/120bps), reflexive OI/price quadrant gating under network-constrained mode.
+- Paper slot status: launchctl match=0, process-table blocked by sandbox, armB~H artifacts stale (2026-04-25~26), conservative budget max=2 -> no free verified slot.
+- Decision: no new Oracle paper service start; promotion request only (replace weakest stale armC/armB first).
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T133106Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T133106Z.md | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous/continuous_expansion_latest.json
+- Runtime: ~18 minutes including execution + self-verification.
+- Last run (UTC): 2026-05-16T15:37:19Z
+- Completed: non-G1167 offline frontier checkpoint from fresh CPU-frontier sweep progress (1055 evaluated tasks) with LINK/AVAX symbol expansion.
+- New frontier axes: EMA pullback continuation (alts), range expansion continuation (alts), volatility contraction breakout (alts), RSI range reversion (alts) under 5/15/30m latency + 40/60/80/100/120bps stress.
+- Paper slot status: launchctl match=0, process-table blocked by sandbox, conservative budget max=2.
+- Decision: no Oracle paper start; keep promotion-request-only policy until stale slot replacement approval.
+- Result snapshot: strict_pass_count=1 at partial checkpoint (1055/1800), paper/live readiness remains blocked pending spread/depth parity and full-run completion.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T153709Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T153709Z.md | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous/continuous_expansion_latest.json
+- Runtime: ~9 minutes for this checkpoint aggregation run.
+- Last run (UTC): 2026-05-16T17:29:43Z
+- Completed: non-G1167 frontier expansion run with 3 families (OI/funding TP-SL, ETH meta-gate, new liquidation-cluster 5m proxy) using offline artifacts + fresh proxy backtest.
+- New frontier axes: liquidation-cluster absorption reversal (5m), cross-exchange basis+funding lag buckets queued, OI lead/lag regime split queued, execution overlay ensemble queued.
+- Result snapshot: strict_pass=2/3; passers = XRP OI/funding TP-SL(cost120 mean 259.069bps, PF 11.836, MDD -801.492bps), ETH range+meta(cost120 mean 189.404bps, PF 3.69, MDD -720bps); liquidation-cluster rejected (cost120 mean -138.01bps, PF 0.136).
+- Paper slot status: no free verified slot (budget max=2, free=0) -> NO_NEW_START_REPLACE_WEAKEST_STALE_SLOT_FIRST; promotion-request-only.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T172921Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T172921Z.md | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous/continuous_expansion_latest.json
+- Runtime: ~15 minutes including validation, artifact writes, and self-verification.
+
+- Last run (UTC): 2026-05-16T21:48:25Z
+- Completed: NEW_STRATEGY 독립 프런티어 3셀 오프라인 평가(베이시스/펀딩 괴리 프록시, OI-가격 랙 프록시, 실행 오버레이 앙상블) + 연속 체크포인트 갱신.
+- New frontier axes: cross-asset basis/funding dislocation proxy, OI lead-lag proxy via volume shock, execution cooldown ensemble overlay.
+- Result snapshot: strict_pass=0/3; cost120 test mean (BTC -208.914bps, SOL -107.639bps, ETH -118.788bps), all rejected by cost120/MDD gates.
+- Paper slot status: launchctl_rc=1, oracle=0, local_pid=0, budget=1 => NO_NEW_START_BUDGET_RESERVED_UNTIL_PROMOTION_APPROVAL.
+- Decision: no Oracle/local paper start, promotion request only.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T214803Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous_expansion_run_20260516T214803Z.md | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_continuous/continuous_expansion_latest.json
+- Runtime: ~17 minutes including execution fallback and self-verification.
+- Last run (UTC): 2026-05-17T05:47:37Z
+- Completed: one max local non-overlay NEW_STRATEGY discovery cycle (`new_strategy_max_discovery_cycle.py`) + manual discovery audit refresh.
+- CPU policy outcome: fresh full CPU run already existed (age 185.22m, 16/16739 strict pass), so full rerun skipped and repeated infinite frontier cycle prioritized.
+- Artifacts: /Users/tttksj/first_repo/quant_runtime/output/new_strategy_max_discovery_cycle_20260517T052842Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_broad_live_parity_pipeline_20260517T054721Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_family_candidate_catalog_20260517T054721Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_proxy_pass_consolidated_20260517T054721Z.json | /Users/tttksj/first_repo/quant_runtime/output/new_strategy_discovery_audit_20260517T054737Z.json
+- Audit verdict: PASS_WITH_WARNINGS (PASS=5, WARN=2); breadth passed (candidates=373, families=49, shapes=6) but strict shortlist remained concentrated (families: range_expansion_continuation 4 + vol_contraction_breakout 4, symbols: ETHUSDT 4 + SOLUSDT 4).
+- Oracle decision: NO_NEW_PAPER_SLOT (catalog/report only; no live/paper/order side effects).
+- Next frontier: expand non-single-symbol families (funding_oi_basis, microstructure_flow, pair/stat-arb, basket/meta) with concentration relief priority over parameter variants.
+- Runtime: ~19 minutes wall-clock (05:28:42Z -> 05:47:37Z) including audit refresh and self-verification.

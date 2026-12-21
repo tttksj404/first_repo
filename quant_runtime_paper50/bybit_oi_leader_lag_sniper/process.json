@@ -1,0 +1,16 @@
+{
+  "duration_minutes": 0,
+  "exchange": "bybit",
+  "interval_seconds": 60,
+  "live_orders_disabled": true,
+  "paper_only": true,
+  "profile": "strict-pepe",
+  "public_endpoints_only": true,
+  "started_at": "2026-05-16T14:22:41.620402+00:00",
+  "strategy": "bybit_oi_leader_lag_sniper",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT",
+    "1000PEPEUSDT"
+  ]
+}

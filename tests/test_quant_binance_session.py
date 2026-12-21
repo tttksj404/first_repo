@@ -139,6 +139,55 @@ class FakeRestClient:
         return {"status": "SUCCESS", "orderId": order_id}
 
 
+class FakeBitgetLiveParityClient(FakeRestClient):
+    exchange_id = "bitget"
+
+    def __init__(self, *, max_openable_quantity: float | None = 1.0) -> None:
+        super().__init__()
+        self.max_openable_quantity = max_openable_quantity
+        self.place_order_calls: list[tuple[str, dict[str, object]]] = []
+        self.tpsl_order_calls: list[dict[str, object]] = []
+        self.spot_plan_order_calls: list[dict[str, object]] = []
+
+    def get_exchange_info(self, *, market: str) -> dict[str, object]:
+        return {
+            "symbols": [
+                {
+                    "symbol": "BTCUSDT",
+                    "raw": {
+                        "symbol": "BTCUSDT",
+                        "pricePlace": "1",
+                        "volumePlace": "4",
+                        "minTradeNum": "0.0001",
+                        "sizeMultiplier": "0.0001",
+                    },
+                }
+            ]
+        }
+
+    def get_max_openable_quantity(
+        self,
+        *,
+        symbol: str,
+        pos_side: str,
+        order_type: str = "market",
+        open_amount: float | None = None,
+    ) -> float | None:
+        return self.max_openable_quantity
+
+    def place_order(self, *, market: str, order_params: dict[str, object]) -> dict[str, object]:
+        self.place_order_calls.append((market, dict(order_params)))
+        raise AssertionError("paper live-parity dry-run must not place live orders")
+
+    def place_futures_position_tpsl(self, *, order_params: dict[str, object]) -> dict[str, object]:
+        self.tpsl_order_calls.append(dict(order_params))
+        raise AssertionError("paper live-parity dry-run must not place TP/SL orders")
+
+    def place_spot_plan_order(self, *, order_params: dict[str, object]) -> dict[str, object]:
+        self.spot_plan_order_calls.append(dict(order_params))
+        raise AssertionError("paper live-parity dry-run must not place spot plan orders")
+
+
 class FakeOrderTestClient:
     def test_order(self, *, market, order_params):  # type: ignore[no-untyped-def]
         return {"status": "ok", "market": market, "order_params": order_params}
@@ -3475,6 +3524,153 @@ class QuantBinanceSessionTests(unittest.TestCase):
         self.assertEqual(len(session.decisions), 1)
         self.assertEqual(len(session.tested_orders), 1)
         self.assertEqual(session.tested_orders[0]["symbol"], "BTCUSDT")
+
+    def test_paper_live_parity_gate_builds_bitget_payloads_without_live_order(self) -> None:
+        session = self._build_session(settings=replace(self.settings, ensemble_signal_required=False))
+        bitget_client = FakeBitgetLiveParityClient(max_openable_quantity=1.0)
+        session.rest_client = bitget_client
+        state = session.runtime.dispatcher.store.get("BTCUSDT")
+        assert state is not None
+        decision_time = datetime(2026, 3, 8, 12, 5, tzinfo=timezone.utc)
+        decision = replace(
+            make_decision(
+                timestamp=decision_time,
+                final_mode="futures",
+                side="long",
+                order_intent_notional_usd=1000.0,
+                stop_distance_bps=500.0,
+            ),
+            planned_leverage=3,
+        )
+
+        with patch.dict(
+            "os.environ",
+            {
+                "QUANT_PAPER_VERIFY_EQUITY_USD": "50",
+                "QUANT_PAPER_LIVE_PARITY_MODE": "1",
+            },
+            clear=False,
+        ):
+            session._execute_recorded_decision(
+                managed_decision=decision,
+                state=state,
+                timestamp=decision_time,
+            )
+            gate = session._paper_live_parity_summary()
+            with tempfile.TemporaryDirectory() as tmpdir:
+                tmp_path = Path(tmpdir)
+                summary = session.flush(
+                    summary_path=tmp_path / "summary.json",
+                    state_path=tmp_path / "summary.state.json",
+                )
+                state_payload = json.loads((tmp_path / "summary.state.json").read_text(encoding="utf-8"))
+
+        self.assertEqual(bitget_client.place_order_calls, [])
+        self.assertEqual(bitget_client.tpsl_order_calls, [])
+        self.assertIn("BTCUSDT", session.paper_positions)
+        self.assertEqual(len(session.tested_orders), 1)
+        self.assertTrue(gate["enabled"])
+        self.assertTrue(gate["pass"])
+        self.assertEqual(gate["entry_event_count"], 1)
+        self.assertEqual(gate["issue_count"], 0)
+        event = session.live_parity_events[-1]
+        self.assertEqual(event["symbol"], "BTCUSDT")
+        self.assertEqual(event["market"], "futures")
+        self.assertEqual(event["order_params"]["productType"], "USDT-FUTURES")
+        self.assertEqual(event["order_params"]["tradeSide"], "open")
+        self.assertEqual(event["order_params"]["clientOid"], decision.decision_id)
+        self.assertIn("presetStopLossPrice", event["order_params"])
+        self.assertIn("presetStopSurplusPrice", event["order_params"])
+        self.assertEqual(event["planned_leverage"], 3)
+        self.assertEqual(event["fill_stress"]["fill_ratio"], 1.0)
+        self.assertGreater(event["fill_stress"]["simulated_slippage_bps"], 0.0)
+        self.assertEqual(event["protection_payloads"][0]["request"]["holdSide"], "long")
+        self.assertIn("stopLossTriggerPrice", event["protection_payloads"][0]["request"])
+        self.assertIn("stopSurplusTriggerPrice", event["protection_payloads"][0]["request"])
+        self.assertEqual(summary["live_parity_gate"]["status"], "pass")
+        self.assertEqual(state_payload["live_parity_gate"]["status"], "pass")
+
+    def test_paper_live_parity_gate_blocks_paper_entry_when_live_preflight_fails(self) -> None:
+        session = self._build_session(settings=replace(self.settings, ensemble_signal_required=False))
+        bitget_client = FakeBitgetLiveParityClient(max_openable_quantity=0.0)
+        session.rest_client = bitget_client
+        state = session.runtime.dispatcher.store.get("BTCUSDT")
+        assert state is not None
+        decision_time = datetime(2026, 3, 8, 12, 5, tzinfo=timezone.utc)
+        decision = make_decision(
+            timestamp=decision_time,
+            final_mode="futures",
+            side="long",
+            order_intent_notional_usd=1000.0,
+        )
+
+        with patch.dict(
+            "os.environ",
+            {
+                "QUANT_PAPER_VERIFY_EQUITY_USD": "50",
+                "QUANT_PAPER_LIVE_PARITY_MODE": "1",
+            },
+            clear=False,
+        ):
+            session._execute_recorded_decision(
+                managed_decision=decision,
+                state=state,
+                timestamp=decision_time,
+            )
+            gate = session._paper_live_parity_summary()
+
+        self.assertEqual(bitget_client.place_order_calls, [])
+        self.assertEqual(bitget_client.tpsl_order_calls, [])
+        self.assertNotIn("BTCUSDT", session.paper_positions)
+        self.assertEqual(session.tested_orders, [])
+        self.assertTrue(gate["enabled"])
+        self.assertFalse(gate["pass"])
+        self.assertEqual(gate["blocked_entry_count"], 1)
+        self.assertEqual(gate["recent_issues"][-1]["reason"], "BITGET_MAX_OPEN_ZERO")
+
+    def test_paper_live_parity_gate_blocks_low_top_of_book_fill_ratio(self) -> None:
+        session = self._build_session(settings=replace(self.settings, ensemble_signal_required=False))
+        bitget_client = FakeBitgetLiveParityClient(max_openable_quantity=1.0)
+        session.rest_client = bitget_client
+        state = session.runtime.dispatcher.store.get("BTCUSDT")
+        assert state is not None
+        decision_time = datetime(2026, 3, 8, 12, 5, tzinfo=timezone.utc)
+        state.top_of_book = TopOfBook(
+            bid_price=49999.5,
+            bid_qty=0.001,
+            ask_price=50000.5,
+            ask_qty=0.001,
+            updated_at=decision_time,
+        )
+        decision = make_decision(
+            timestamp=decision_time,
+            final_mode="futures",
+            side="long",
+            order_intent_notional_usd=1000.0,
+        )
+
+        with patch.dict(
+            "os.environ",
+            {
+                "QUANT_PAPER_VERIFY_EQUITY_USD": "50",
+                "QUANT_PAPER_LIVE_PARITY_MODE": "1",
+                "QUANT_PAPER_LIVE_PARITY_MIN_FILL_RATIO": "0.95",
+            },
+            clear=False,
+        ):
+            session._execute_recorded_decision(
+                managed_decision=decision,
+                state=state,
+                timestamp=decision_time,
+            )
+            gate = session._paper_live_parity_summary()
+
+        self.assertEqual(bitget_client.place_order_calls, [])
+        self.assertNotIn("BTCUSDT", session.paper_positions)
+        self.assertEqual(session.tested_orders, [])
+        self.assertFalse(gate["pass"])
+        self.assertEqual(gate["recent_issues"][-1]["reason"], "LIVE_PARITY_PARTIAL_FILL_RISK")
+        self.assertLess(gate["recent_issues"][-1]["fill_stress"]["fill_ratio"], 0.95)
 
     def test_session_runs_scheduled_decision_boundary_without_closed_kline(self) -> None:
         session = self._build_session()

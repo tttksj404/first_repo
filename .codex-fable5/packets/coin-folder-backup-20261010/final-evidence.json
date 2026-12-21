@@ -1,0 +1,43 @@
+{
+  "recorded_at_utc": "2026-10-10T02:45:59.487343+00:00",
+  "source_root": "/Users/tttksj/Documents/ChatGPT/coin",
+  "source_absent": true,
+  "github_repo": "https://github.com/tttksj404/coin",
+  "main_commit": "1ebf4e83347109ef80f222600432f8b6bd75ce76",
+  "fresh_remote_main": "1ebf4e83347109ef80f222600432f8b6bd75ce76",
+  "tree": "f3b98cac6c91093594b423bdd83b0ffd34d3ca80",
+  "parent": "9fb81d447c8dd0bd0c087001221c8362ff443edf",
+  "release_url": "https://github.com/tttksj404/coin/releases/tag/coin-folder-backup-20261010",
+  "archive_size_bytes": 2212581444,
+  "archive_sha256": "1412d8df161c2c9a8a3036fac52d085a4794761963d6e30333c9595ed33e10e6",
+  "manifest_sha256": "6764d15121c656ecfefc2424c414d4f917bd8162ec28f925b5f8fe7aea4c0387",
+  "remote_full_readback_verified": true,
+  "independent_proofs": {
+    "independent-snapshot-verification.json": {
+      "verdict": "PASS",
+      "checks_passed": 14
+    },
+    "independent-predelete-verification.json": {
+      "verdict": "PASS",
+      "checks_passed": 15
+    },
+    "independent-postdelete-verification.json": {
+      "verdict": "PASS",
+      "checks_passed": 16
+    },
+    "independent-final-storage-verification.json": {
+      "verdict": "PASS",
+      "checks_passed": 7
+    }
+  },
+  "private_recovery_vault": "/Users/tttksj/Library/Application Support/CodexRecoveryVault/coin-folder-backup-20261010",
+  "vault_file_bytes": 1001428382,
+  "current_free_bytes": 12645261312,
+  "current_free_gib": 11.777,
+  "uv_cache_clean_succeeded": false,
+  "uv_cache_clean_reason": "Active uv processes held cache lock; no force cleanup performed.",
+  "external_fable5_audit": "PENDING - no actual external provider invoked",
+  "audit_packet": "/Users/tttksj/first_repo/.codex-fable5/packets/coin-folder-backup-20261010/AUDIT_REQUEST.md",
+  "full_size_second_restore_executed": false,
+  "validation_scope": "Full original archive file hashes, full remote byte readback, independent restore/refusal fixtures, predelete and postdelete checks PASS."
+}

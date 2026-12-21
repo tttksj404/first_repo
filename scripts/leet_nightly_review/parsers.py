@@ -1,8 +1,29 @@
 """LEET Nightly Review — 마크다운 파서"""
+import errno
 import re
+import time
 from pathlib import Path
 from datetime import date, datetime, timedelta
 from typing import Optional
+
+
+def _safe_read_text(filepath: Path, retries: int = 5, delay: float = 1.5) -> str:
+    """iCloud 동기화 잠금(OSError errno 11, EDEADLK) 시 재시도 후 읽는다.
+
+    obsidian_leet_today._safe_write 의 읽기 대응판. iCloud가 파일을 잠근 동안
+    read_text 가 'Resource deadlock avoided'(Errno 11)로 죽던 것을 흡수한다.
+    nightly-review·evening-warn 크래시의 직접 원인이었다.
+    """
+    last: "OSError | None" = None
+    for _ in range(retries):
+        try:
+            return filepath.read_text(encoding='utf-8')
+        except OSError as e:
+            if e.errno != errno.EDEADLK:
+                raise
+            last = e
+            time.sleep(delay)
+    raise last if last is not None else OSError('read failed')
 
 
 # ─── 데일리 노트 파싱 ─────────────────────────────────────
@@ -11,7 +32,7 @@ def parse_daily_completion(filepath: Path) -> dict:
     if not filepath.exists():
         return _empty_completion()
 
-    text = filepath.read_text(encoding='utf-8')
+    text = _safe_read_text(filepath)
     lines = text.splitlines()
 
     # 체크박스 파싱
@@ -94,7 +115,7 @@ def parse_error_log(filepath: Path) -> list[dict]:
     if not filepath.exists():
         return []
 
-    text = filepath.read_text(encoding='utf-8')
+    text = _safe_read_text(filepath)
     rows = []
 
     for line in text.splitlines():
@@ -133,7 +154,7 @@ def parse_score_tracker(filepath: Path) -> list[dict]:
     if not filepath.exists():
         return []
 
-    text = filepath.read_text(encoding='utf-8')
+    text = _safe_read_text(filepath)
     rows = []
 
     for line in text.splitlines():

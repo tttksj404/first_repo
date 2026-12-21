@@ -1,0 +1,17 @@
+{
+  "equity": 7.48,
+  "decision": {
+    "BTC": {
+      "target_frac": 0.0,
+      "target_notional_usd": 0.0,
+      "asset_exposure": 0.0
+    },
+    "ETH": {
+      "target_frac": 0.0,
+      "target_notional_usd": 0.0,
+      "asset_exposure": 0.0
+    },
+    "_gross_frac": 0.0
+  },
+  "plumbing_ok": true
+}

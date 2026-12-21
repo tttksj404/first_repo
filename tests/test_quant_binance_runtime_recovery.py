@@ -392,15 +392,14 @@ class RuntimeRecoveryTests(unittest.TestCase):
         self.assertEqual(session.paper_positions["ETHUSDT"].entry_planned_leverage, 5)
         self.assertEqual(session.futures_missing_in_paper_counts, {})
 
-    def test_restore_futures_state_from_runtime_immediately_adopts_live_positions_missing_from_snapshot(self) -> None:
+    def test_restore_futures_state_from_runtime_blocks_live_positions_missing_from_snapshot(self) -> None:
         session = self._build_session()
         session.sync_account()
 
         restored = session.restore_futures_state_from_runtime(state_payload={})
 
-        self.assertEqual(restored, 1)
-        self.assertIn("ETHUSDT", session.paper_positions)
-        self.assertTrue(session.paper_positions["ETHUSDT"].exchange_synced)
+        self.assertEqual(restored, 0)
+        self.assertNotIn("ETHUSDT", session.paper_positions)
         self.assertEqual(session.futures_missing_in_paper_counts, {})
 
     def test_run_live_paper_daemon_restores_latest_paper_futures_state_before_shell_run(self) -> None:
@@ -450,6 +449,33 @@ class RuntimeRecoveryTests(unittest.TestCase):
         session.sync_account()
 
         with self.assertRaisesRegex(RuntimeError, "STRICT_STARTUP_POSITION_BLOCK"):
+            _enforce_strict_startup_position_block(
+                session=session,
+                enabled=True,
+                state_payload={},
+                summary_payload={},
+            )
+
+    def test_strict_startup_block_allows_configured_external_position_key(self) -> None:
+        session = self._build_session()
+        session.rest_client = FakeDaemonClient()
+        session.sync_account()
+
+        with patch.dict(os.environ, {"QUANT_ALLOWED_EXTERNAL_FUTURES_POSITIONS": "ADAUSDT:short"}):
+            _enforce_strict_startup_position_block(
+                session=session,
+                enabled=True,
+                state_payload={},
+                summary_payload={},
+            )
+
+    def test_strict_startup_block_allows_configured_external_client_oid_prefix(self) -> None:
+        session = self._build_session()
+        session.rest_client = FakeDaemonClient()
+        session.sync_account()
+        session.live_positions_snapshot[0]["clientOid"] = "G1167-ADAUSDT-1772971200000"
+
+        with patch.dict(os.environ, {"QUANT_ALLOWED_EXTERNAL_POSITION_CLIENT_OID_PREFIXES": "G1167-"}):
             _enforce_strict_startup_position_block(
                 session=session,
                 enabled=True,

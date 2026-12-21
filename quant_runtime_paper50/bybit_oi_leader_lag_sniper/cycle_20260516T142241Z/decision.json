@@ -1,0 +1,11 @@
+{
+  "action": "no_entry",
+  "active_position": null,
+  "candidate_count": 0,
+  "live_orders_disabled": true,
+  "paper_only": true,
+  "reason": "missing_btc_state,missing_eth_state,missing_1000pepe_state",
+  "state_symbols": [],
+  "timestamp": "2026-05-16T14:22:41.809110+00:00",
+  "top_candidate": null
+}

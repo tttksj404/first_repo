@@ -1,8 +1,27 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import errno
+import os
+import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
+
+
+def _safe_write(path: Path, text: str, retries: int = 5, delay: float = 1.5) -> None:
+    """iCloud가 파일을 잠근 동안 발생하는 OSError(Errno 11, deadlock)를 재시도로 흡수한다.
+    재시도 실패 시 임시 파일에 쓰고 원자적 교체를 시도한다."""
+    for attempt in range(retries):
+        try:
+            path.write_text(text, encoding='utf-8')
+            return
+        except OSError as e:
+            if e.errno != errno.EDEADLK:
+                raise
+            time.sleep(delay)
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(text, encoding='utf-8')
+    os.replace(tmp, path)
 
 VAULT = Path('/Users/tttksj/Library/Mobile Documents/iCloud~md~obsidian/Documents/note')
 BASE = VAULT / '01. Areas' / 'LEET'
@@ -165,7 +184,7 @@ def update_today(target: date | None = None) -> None:
         current = EXAM_DATE
     nxt = current + timedelta(days=1)
     nxt_link = f'[[01. Areas/LEET/Daily/{nxt.isoformat()}]]' if nxt <= EXAM_DATE else '(시험일 이후)'
-    (DAILY / 'Today.md').write_text(f'# Today\n\n오늘 바로 볼 LEET 노트:\n- [[01. Areas/LEET/Daily/{current.isoformat()}]]\n\n## 빠른 링크\n- [[01. Areas/LEET/LEET_140_July_Execution_System]]\n- [[01. Areas/LEET/Plans/LEET Problem Writing Principles]]\n- [[01. Areas/LEET/Trackers/LEET Error Log]]\n- [[01. Areas/LEET/Trackers/LEET Score Tracker]]\n\n## 다음 날\n- {nxt_link}\n\n## 갱신 시각\n- {datetime.now().isoformat(timespec="seconds")}\n', encoding='utf-8')
+    _safe_write(DAILY / 'Today.md', f'# Today\n\n오늘 바로 볼 LEET 노트:\n- [[01. Areas/LEET/Daily/{current.isoformat()}]]\n\n## 빠른 링크\n- [[01. Areas/LEET/LEET_140_July_Execution_System]]\n- [[01. Areas/LEET/Plans/LEET Problem Writing Principles]]\n- [[01. Areas/LEET/Trackers/LEET Error Log]]\n- [[01. Areas/LEET/Trackers/LEET Score Tracker]]\n\n## 다음 날\n- {nxt_link}\n\n## 갱신 시각\n- {datetime.now().isoformat(timespec="seconds")}\n')
 
 def main() -> None:
     ensure_dirs()

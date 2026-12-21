@@ -23,6 +23,12 @@ This file stores only the conversations and work that materially connect to the 
 
 ## Entries
 
+### 2026-07-27 - 뉴파워프라즈마 생성형 AI 도입 직무 맞춤 지원서
+- Summary: GitHub 전수 프로젝트를 생성형 AI 도입·업무자동화 직무의 요구역량과 연결하고, 보안·윤리·효과 검증 중심의 지원서와 근거 저장소를 갱신했다.
+- What was done: realestate-economy의 RAG·QLoRA·정시 수집, Document Forge의 브라우저 우선 개인정보 보호, StockPulse·quiz-validator의 기준선·Evals, company-news-analyzer의 kill switch, Strategy/KRA/keirin의 OOS·리스크 검증, codex-global-skills의 하네스 배포 근거를 직무 문항에 반영하고 SSAFY 지원서 readback 및 private GitHub 푸시를 완료했다.
+- Competency mapping: 생성형 AI 아키텍처 이해, 데이터 추출·처리·통합, 업무자동화 기획, AI 품질·윤리·보안, 논리적 기술 커뮤니케이션
+- Skill sharpened next: 제조·품질·고객지원 실제 업무 데이터를 가정한 AX 파일럿 평가셋과 권한형 RAG 운영 지표를 구체화한다.
+
 ### 2026-05-05 - Bybit OI leader-lag paper scanner
 - Summary: Built a paper-only Bybit OI quadrant scanner for a strategy path distinct from candle breakout/donchian/jackpot retuning.
 - What was done: Read the existing paper50 external-alpha and cross-coin EV code, checked current Bybit V5 public market endpoints, implemented ticker-sampled OI/price quadrant state, encoded ETH/1000PEPE/DOGE leader-lag candidate rules, added 30x TP/SL/time-stop/leader-reversal paper outcome simulation, and verified Bybit symbol reality where PEPE maps to `1000PEPEUSDT`.
@@ -982,3 +988,107 @@ This file stores only the conversations and work that materially connect to the 
 - What was done: Selected three low-priority emulators for removal, diagnosed the broken `sudo` path issue, and added an idempotent no-sudo pruning script that stops, disables, masks, and verifies the selected user systemd services.
 - Mapped competencies: Runtime capacity control, remote operations hardening, systemd service management, operational automation design.
 - Next skill to sharpen: Package remote maintenance actions as OCI Run Command payloads so recovery and pruning do not depend on SSH availability.
+
+## 2026-05-16 - Oracle R5 pruning and paper50 startup guard
+- Conversation/topic: Reduced duplicate R5 Oracle strategy runners and fixed local paper50 startup blocking on known G1167 live positions.
+- What was done: Stopped/disabled the weaker `g1167_r5_tight350_h26` user service, kept `g1167_r5_funding_contra` running, added explicit known-external futures-position and client-OID-prefix allowlists to the strict startup guard, and verified local paper50 resumed healthy heartbeats.
+- Mapped competencies: Remote trading-ops triage, runtime safety-boundary design, test-first regression coverage, observability-driven verification.
+- Next skill to sharpen: Replace static external-position allowlists with a signed strategy-owner registry or separate exchange subaccounts.
+
+## 2026-05-16 - G1167 live-entry risk patch
+- Conversation/topic: Improved the already-running Oracle G1167 live strategy without adding more paper emulators to the constrained VM.
+- What was done: Patched the live runner to reduce max concurrent entries, sync Bitget closed-position history into a local ledger, apply loss-side symbol cooldowns, gate crowded funding directions, rank entry candidates by score, and block replacement-route live entries such as `FTMUSDT -> SUSDT`; verified the service restarted healthy.
+- Mapped competencies: Live trading-system change control, constrained-runtime operations, exchange-history ingestion, risk-gate design, evidence-backed rollout.
+- Next skill to sharpen: Move live strategy gates into a versioned config with a dry-run diff/audit command before each rollout.
+
+## 2026-05-16 - G1167 replacement strategy comparison
+- Conversation/topic: Compared the current G1167 live strategy against candidate replacement strategies without adding Oracle paper load.
+- What was done: Re-ran the local auto4h allocation comparison, pulled current Bitget live position/history evidence, and ran a recent 14-day local replay to rank replacement candidates by OOS profit, latency robustness, recent behavior, and live-operability.
+- Mapped competencies: Strategy evaluation, constrained infrastructure planning, backtest/live discrepancy analysis, risk-aware candidate selection, technical decision communication.
+- Next skill to sharpen: Build a single-command promotion report that combines live exchange history, local replay, OOS artifacts, and deployment conflict checks.
+
+## 2026-05-16 - G1167 live parity hardening
+- Conversation/topic: Closed the gap between G1167 theoretical replay profit and actual Bitget live loss by improving live execution-state observability.
+- What was done: Patched the live runner to read Bitget TPSL plan orders, reconcile actual entry price/size/unrealized PnL against local signal state, block new entries when TP/SL protection is missing or unknown, and persist 7-day closed net PnL/win-loss summaries.
+- Mapped competencies: Live/backtest parity diagnostics, exchange-state data integration, risk-control observability, production change verification.
+- Next skill to sharpen: Add order-history joins so each closed position can be labeled by `profit_market`, `loss_market`, manual close, or time-close source.
+
+## 2026-05-16 - Quant strategy-vs-live parity gate
+- Conversation/topic: Made future strategy reviews split intrinsic strategy quality from live execution parity before blaming or replacing a strategy.
+- What was done: Added a mandatory two-axis diagnosis frame to the paper50 promotion checklist, tagged candidates as `strategy_edge` or `live_execution_parity`, required live parity checks before any live deploy, and extended the G1167 healthcheck to run live-state/TPSL audit evidence.
+- Mapped competencies: Experiment diagnosis design, live deployment gating, trading-system observability, regression-backed process automation.
+- Next skill to sharpen: Promote the same parity gate into every standalone live runner template so strategy swaps inherit it automatically.
+
+## 2026-05-16 - G1167 residual live-risk hardening
+- Conversation/topic: Reduced remaining live-execution risks before evaluating or deploying any replacement strategy.
+- What was done: Moved G1167 signal candles to Bitget futures data, disabled live cross-symbol replacements, delayed signal timestamp consumption until after successful order submission, based max-hold on actual exchange open time, and joined closed positions to close-order/plan-order sources.
+- Mapped competencies: Exchange-data parity engineering, live-state attribution, deployment-risk reduction, test-first trading-system hardening.
+- Next skill to sharpen: Generalize these runner-level parity checks into a reusable live strategy template shared by all future strategies.
+
+## 2026-05-16 - Market/exchange risk circuit breakers
+- Conversation/topic: Made market and exchange microstructure risks controllable before future live strategy entries.
+- What was done: Added spread, top-depth, mark/index basis, mark/signal deviation, stale quote/orderbook, 24h shock, and ATR volatility gates to G1167's pre-entry path, then extended the shared live parity checklist to require spread/depth/basis and volatility circuit breakers before live deployment.
+- Mapped competencies: Market microstructure risk control, exchange-health gating, live strategy guardrail design, test-first operational hardening.
+- Next skill to sharpen: Convert these thresholds into per-symbol liquidity profiles so high-liquidity majors and thin alts use appropriately different limits.
+
+## 2026-05-16 - G1167 replacement discovery
+- Conversation/topic: Searched for a live-friendly replacement strategy superior to the current G1167 live runner without adding Oracle paper load.
+- What was done: Rejected the stale auto4h replacement candidate after current Bitget 1h retesting, ran a fresh local Bitget futures strategy sweep with next-open execution and cost/funding assumptions, filtered by liquidity/spread, and documented `G1168-LDE` as the current best no-order candidate.
+- Mapped competencies: Strategy discovery, backtest design, live-execution parity framing, market microstructure filtering, concise technical reporting.
+- Next skill to sharpen: Turn the discovery harness into a reusable shadow-run module that records parity-gate outcomes without spawning another Oracle paper service.
+
+## 2026-05-16 - Gap-free replacement re-search
+- Conversation/topic: Re-ran replacement-strategy discovery after rejecting weak or sample-starved candidate evidence.
+- What was done: Used native Bitget reverse pagination with gap checks across 24 symbols, required train/validation/test and 24bps stress positivity, added stricter minimum trade-count filters, rejected spread-heavy WIF/DOT candidates, and promoted `G1168-R2-AVAXS` as the current primary no-order candidate.
+- Mapped competencies: Data quality validation, robust backtest filtering, market-liquidity gating, candidate triage under live deployment constraints.
+- Next skill to sharpen: Persist the strict sweep as a reusable command with cached gap-free candles and automatic no-order shadow promotion packaging.
+
+## 2026-05-16 - High-frequency superiority gate
+- Conversation/topic: Tested whether any replacement strategy could honestly satisfy a high-profit, high-entry-frequency, all-around superiority requirement over G1167.
+- What was done: Raised the search gates to require gap-free Bitget data, 28+ single-strategy trades or 45+ portfolio trades, profitable train/validation/test/month splits, 40bps cost survival, PF >= 1.5, and current spread/depth liquidity; found zero passing candidates.
+- Mapped competencies: Evidence-based rejection, overfitting control, experiment threshold design, risk-aware communication.
+- Next skill to sharpen: Expand the feature universe and longer native data cache rather than weakening pass criteria when no candidate clears a high-confidence gate.
+
+## 2026-05-16 - Live-parity paper gate
+- Conversation/topic: Made paper validation fail when the live Bitget execution path would not be able to express, protect, or plausibly fill the same trade.
+- What was done: Added a no-order live adapter dry-run to paper entries, requiring Bitget order payload, precision/capacity preflight, clientOid/tradeSide/reduceOnly semantics, TP/SL plan payloads, and top-of-book fill stress before paper can open a position; exposed `live_parity_gate` in runtime summaries and enabled it in paper50 runner scripts.
+- Mapped competencies: Trading-system integration testing, exchange API contract validation, paper/live parity design, operational risk controls.
+- Next skill to sharpen: Add multi-level order-book replay so paper can model deeper sweep fills instead of only top-of-book stress.
+
+## 2026-05-16 - G1167 continuous frontier expansion (offline+paper queue governance)
+- Conversation/topic: Continued no-live-order replacement discovery with expanding robustness and paper-slot governance constraints.
+- What was done: Re-ranked 50 cached Bitget 1h portfolio passers under new 120bps stress, liquidity spread/depth floor checks, and recent 10-week consistency windows; produced updated offline/pass lists, paper candidate queue with exact risk gates, and promotion-request-only decision due to stale overloaded Oracle slot inventory.
+- Mapped competencies: Quant strategy robustness testing, cost-stress sensitivity design, liquidity-aware portfolio filtering, constrained paper-validation operations management, evidence-centric technical reporting.
+- Next skill to sharpen: Add true walk-forward rolling-window recomputation across multiple timeframes (e.g., 30m/4h) using refreshed public candles when network access recovers.
+- 2026-05-16 | Topic: non-G1167 전략 프런티어 확장 자동화 | Done: 오프라인 전략 실험(페어 Stat-Arb OOS, surge 비용곡선 40~120bps), 슬롯 거버넌스/승격요청 규칙화, 산출물 JSON/MD 체크포인트화 | Competencies: 데이터 분석/검증 파이프라인, 전략 실험 설계, 실행 제약 하 리스크 의사결정, 기술 커뮤니케이션 | Next: 펀딩·OI·세션 레짐 결합 전략의 다중비용 WF 자동화
+## 2026-05-16 - Non-G1167 strategy frontier broadening loop
+- Conversation/topic: Infinite 신규 전략 발굴 자동화에서 G1167 비인접 패밀리 확장 및 비용/슬롯 제약 검증.
+- What was done: Pair stat-arb, Donchian trend, BB squeeze, volatility contraction, OI leader-lag를 독립 실행해 OOS/비용/강건성 지표를 비교하고 DNS·state 결측 실패를 명시적으로 기록했으며 Oracle paper 슬롯 예산 정책(교체 승인 전 신규 시작 금지)을 유지했다.
+- Mapped competencies: 전략 실험 설계, 다중 패밀리 검증 파이프라인 운영, 비용 민감도/유동성 적합성 평가, 운영 제약 하 의사결정 커뮤니케이션.
+- Next skill to sharpen: 40bps 통과 후보에 대해 60/80/100/120bps 자동 재스윕과 walk-forward 강건성(주/월) 계산을 표준화.
+- Date: 2026-05-17
+- Topic: 비-G1167 신규 전략 프런티어 연속 탐색 자동화
+- What done: 오프라인 CPU 프런티어 스윕(1055 태스크)으로 신규 심볼(LINK/AVAX) 포함 독립 전략군(EMA pullback, range expansion, vol contraction, RSI reversion) 비용/지연/세그먼트 강건성 검증 및 연속 체크포인트 갱신.
+- Competencies: 데이터 분석·최적화, 전략 검증 파이프라인 설계, 비용/유동성 제약 기반 리스크 평가, 기술 커뮤니케이션(구조화 리포트/JSON 상태관리).
+- Next skill: 마이크로구조(depth/spread imbalance)와 funding/OI 결합 피처의 완전 오프라인 캐시 조인 자동화.
+- 2026-05-17 | Infinite new-strategy frontier cycle | Built non-G1167 multi-family offline discovery loop with cost-stress robustness and slot-budget governance artifacts | Competencies: strategy research design, validation protocoling, risk/execution constraints communication | Next: add OI/funding external feature ingestion for regime/meta models
+- 2026-05-17 | NEW_STRATEGY 무한 탐색 루프(비-G1167) | OI/펀딩·메타게이트·청산프록시 3축 검증, 비용스트레스/워크포워드/슬롯거버넌스 반영 산출 자동화 | 역량: 데이터 검증 설계, 시계열 전략평가, 리스크/실행 제약 통합, 기술 커뮤니케이션 | Next: no-order live-parity depth replay 자동 점수화
+- Date: 2026-05-17
+- Topic: Continuous non-G1167 strategy frontier expansion automation
+- Work: Added stateful frontier-priority exploration logic and executed fresh offline validation across 4 new strategy families with full cost stress + robustness metrics and slot-governance checks.
+- Competencies: data strategy design, validation protocol design (train/test + robustness), risk-aware execution governance, technical reporting.
+- Next skill: improve cross-regime generalization screening and liquidity-aware candidate demotion rules.
+- Date: 2026-05-17
+- Topic: Infinite non-G1167 strategy frontier expansion (continuous automation)
+- Work: Executed a fresh 6-family offline discovery cycle with strict cost stress (40/60/80/100/120bps), walk-forward robustness checks, and paper-slot governance constraints; recorded rejected near-misses and next frontier cells.
+- Competencies: data-driven strategy exploration, validation framework design, execution/risk constraint management, concise technical reporting.
+- Next skill: integrate funding/OI and microstructure features into the same walk-forward cost-stress harness.
+- 2026-05-17 | NEW_STRATEGY frontier loop | 독립 전략 3패밀리(베이시스/펀딩 프록시, OI-가격 랙 프록시, 실행 오버레이) 백테스트 및 비용스트레스 검증, 슬롯 거버넌스 적용 | 역량: 데이터 분석/검증 설계, 리스크 기반 의사결정, 자동화 산출 관리 | 다음: 실 OI/펀딩 API 결합 + 세션 마이크로구조 필터 검증
+- 2026-05-17 | Broad live-parity strategy discovery automation | 비-G1167/non-overlay 신규 전략 후보 258개를 live-parity no-order proxy 게이트로 재랭킹하고, 20분 heartbeat와 hourly backfill 자동화를 새 파이프라인 기준으로 교정 | 역량: 데이터 파이프라인 자동화, 전략 검증 게이트 설계, 운영 리스크 분리, 기술 커뮤니케이션 | 다음: 후보별 runtime adapter dry-run과 TP/SL lifecycle replay를 자동 게이트화
+
+- 2026-05-16 | Continuous strategy frontier expansion (non-G1167) | Added 4 new strategy families, ran cost-stress walk-forward metrics, enforced paper-slot governance without live orders | Competencies: strategy research design, validation rigor, risk/execution constraints, experiment state management | Next: improve proxy features for basis/funding and intrabar microstructure.
+- 2026-05-17 | Broad replacement strategy parity gate | Ran non-overlay frontier-wide candidate backfill with live-parity no-order stress gates and runtime lockout separation; logged promotion blockers/next frontier. | Competencies: data analysis, strategy validation under constraints, robustness diagnostics, technical communication. | Next skill: automate blocker taxonomy trend tracking across runs.
+- 2026-05-17 | Max local NEW_STRATEGY breadth cycle | Ran duplicate-protected non-G1167 discovery cycle, refreshed live-parity/catalog/proxy/audit artifacts, and produced concentration diagnostics with no-trading safety constraints. | Competencies: data pipeline orchestration, broad strategy-family discovery, validation/audit design, risk-gated decision reporting. | Next skill: automate concentration-relief frontier generation across non-single-symbol shapes.
+- 2026-05-25 | Local storage and network performance triage | Diagnosed disk pressure from `quant_runtime_paper50/forensics/events.jsonl`, rotated the oversized log, cleared generated caches, and installed an hourly LaunchAgent guard to prevent recurring forensics-log disk exhaustion. | Competencies: data pipeline operations, runtime observability, log-retention automation, evidence-backed incident response. | Next: add size-budget checks to the quant health audit so disk runway alerts fire before emergency cleanup is needed.
+- 2026-07-18 | AI 실종자 CCTV MVP Jira 실행계획 감사 | 136개 Jira 항목과 SRS·역할·아키텍처를 대조해 56개 스토리의 담당·의존성·100 SP·완료조건·보안/삭제/성능 게이트를 승인 전 계획으로 재구성 | 역량: 데이터·AI 시스템 통합 설계, 요구사항 구조화, 개인정보·감사 정책, 기술 일정·리스크 커뮤니케이션 | 다음: Jetson 실장비 벤치마크를 Jira 성능 게이트와 자동 리포트로 연결
+- 2026-07-27 | 뉴파워프라즈마 생성형 AI·AX 지원서 개정 | Codex adaptive-loop/three-pass/loop-verifier와 Claude Code hooks 기반 하네스 운영 근거를 StockPulse AI·quiz-validator·Strategy Arena·Sentinel-30·we-meet 프로젝트별 자동화·품질 게이트 및 제조 AX 파일럿안으로 구조화하고 지원서/근거 저장소에 반영 | 역량: 생성형 AI 도입 기획, 데이터·AI 품질 게이트, 업무 자동화·RAG 운영, 보안·human-in-the-loop, 기술 커뮤니케이션 | 다음: 제조·품질 실제 업무 인터뷰를 기준선·민감도·효과지표로 전환

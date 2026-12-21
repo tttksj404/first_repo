@@ -1,0 +1,26 @@
+{
+  "active_position": null,
+  "candidate_count": 0,
+  "current_states": {},
+  "generated_at": "2026-05-16T14:22:41.809728+00:00",
+  "latest_cycle_dir": "/Users/tttksj/first_repo/quant_runtime_paper50/bybit_oi_leader_lag_sniper/cycle_20260516T142241Z",
+  "latest_decision": {
+    "action": "no_entry",
+    "active_position": null,
+    "candidate_count": 0,
+    "live_orders_disabled": true,
+    "paper_only": true,
+    "reason": "missing_btc_state,missing_eth_state,missing_1000pepe_state",
+    "state_symbols": [],
+    "timestamp": "2026-05-16T14:22:41.809110+00:00",
+    "top_candidate": null
+  },
+  "live_orders_disabled": true,
+  "mature_outcome_count": 0,
+  "outcome_summary": {},
+  "paper_only": true,
+  "profile": "strict-pepe",
+  "public_endpoints_only": true,
+  "state_count": 0,
+  "top_current_candidates": []
+}

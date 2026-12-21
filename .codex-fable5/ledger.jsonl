@@ -1,0 +1,33 @@
+{"ts": "2026-07-18T03:25:31.861876+00:00", "event": "plan_created", "brief": "7월20일~8월12일 AI 실종자 CCTV MVP의 일정·아키텍처·보안·통합 실현 가능성 재검증", "count": 5}
+{"ts": "2026-07-18T03:25:36.065745+00:00", "event": "story_started", "id": "G001", "title": "G1"}
+{"ts": "2026-07-18T03:27:54.416157+00:00", "event": "finding_added", "id": "F001", "goal": "G001", "severity": "high", "source": "review", "title": "카메라 규모 기준 충돌"}
+{"ts": "2026-07-18T03:27:54.655729+00:00", "event": "finding_added", "id": "F002", "goal": "G001", "severity": "critical", "source": "review", "title": "AI 파이프라인 기준 충돌"}
+{"ts": "2026-07-18T03:27:54.913051+00:00", "event": "finding_added", "id": "F003", "goal": "G001", "severity": "high", "source": "review", "title": "권한 역할 모델 충돌"}
+{"ts": "2026-07-18T03:27:55.131841+00:00", "event": "finding_added", "id": "F004", "goal": "G001", "severity": "critical", "source": "review", "title": "보존과 삭제 정책 충돌"}
+{"ts": "2026-07-18T03:27:55.350826+00:00", "event": "finding_added", "id": "F005", "goal": "G001", "severity": "critical", "source": "command", "title": "Jira가 실행 준비 상태가 아님"}
+{"ts": "2026-07-18T03:28:02.664340+00:00", "event": "checkpoint", "id": "G001", "status": "complete", "evidence": "3개 첨부 요구사항과 2026-07-18 Jira 보드 DOM을 교차검증했고, 카메라 수·AI 경로·RBAC·보존정책·스프린트 준비도 충돌 5건을 F001~F005로 기록했다.", "verify_cmd": "", "verify_evidence": ""}
+{"ts": "2026-07-18T03:28:02.966837+00:00", "event": "story_started", "id": "G002", "title": "G2"}
+{"ts": "2026-07-18T03:28:59.781914+00:00", "event": "finding_added", "id": "F006", "goal": "G002", "severity": "critical", "source": "review", "title": "4스트림 실시간 성능 근거 부재"}
+{"ts": "2026-07-18T03:29:00.040039+00:00", "event": "finding_added", "id": "F007", "goal": "G002", "severity": "critical", "source": "review", "title": "CLIP 실제 CCTV 활용은 모델카드 범위 밖"}
+{"ts": "2026-07-18T03:29:00.266399+00:00", "event": "finding_added", "id": "F008", "goal": "G002", "severity": "high", "source": "review", "title": "영상과 이벤트 전송 책임 분리 필요"}
+{"ts": "2026-07-18T03:29:00.497982+00:00", "event": "finding_added", "id": "F009", "goal": "G002", "severity": "high", "source": "review", "title": "과거영상 서버 GPU와 재처리 정책 미정"}
+{"ts": "2026-07-18T03:29:00.722996+00:00", "event": "finding_added", "id": "F010", "goal": "G002", "severity": "high", "source": "review", "title": "세그먼트 규격과 키프레임 조건 미정"}
+{"ts": "2026-07-18T03:29:08.615414+00:00", "event": "checkpoint", "id": "G002", "status": "complete", "evidence": "NVIDIA Jetson/NanoOWL, OpenAI CLIP 모델카드, FFmpeg RTSP·segment, Spring STOMP, RabbitMQ 공식 문서를 교차검증했다. 단일 Orin Nano 연구용 E2E는 기술적으로 가능하나 4x10fps·p95 5초·실제 감시 활용은 미검증이며 F006~F010으로 기록했다.", "verify_cmd": "", "verify_evidence": ""}
+{"ts": "2026-07-18T03:29:08.923512+00:00", "event": "story_started", "id": "G003", "title": "G3"}
+{"ts": "2026-07-18T03:30:14.284874+00:00", "event": "finding_added", "id": "F011", "goal": "G003", "severity": "critical", "source": "command", "title": "전체 SRS는 8월12일까지 용량 초과"}
+{"ts": "2026-07-18T03:30:14.637913+00:00", "event": "finding_added", "id": "F012", "goal": "G003", "severity": "high", "source": "review", "title": "백엔드 개인별 병목이 병렬성을 제한"}
+{"ts": "2026-07-18T03:30:14.894059+00:00", "event": "finding_added", "id": "F013", "goal": "G003", "severity": "critical", "source": "review", "title": "계약 선동결 없이는 임베디드와 백엔드 동시 진행 불가"}
+{"ts": "2026-07-18T03:30:15.142079+00:00", "event": "finding_added", "id": "F014", "goal": "G003", "severity": "high", "source": "review", "title": "마지막 3일에는 신규 기능을 배치할 수 없음"}
+{"ts": "2026-07-18T03:30:15.462436+00:00", "event": "finding_added", "id": "F015", "goal": "G003", "severity": "high", "source": "review", "title": "56개 스토리 완주는 일정 목표로 부적합"}
+{"ts": "2026-07-18T03:30:23.042784+00:00", "event": "checkpoint", "id": "G003", "status": "complete", "evidence": "18영업일·6명=108 gross person-days를 산출했고, 현실 가용 56.2 person-days 대비 전체 SRS 예상 74~108 person-days로 용량 초과를 판정했다. 개인 병목·계약 선동결·최종 3일 feature freeze 필요성을 F011~F015로 기록했다.", "verify_cmd": "", "verify_evidence": ""}
+{"ts": "2026-07-18T03:30:23.356756+00:00", "event": "story_started", "id": "G004", "title": "G4"}
+{"ts": "2026-07-18T03:31:09.959204+00:00", "event": "finding_added", "id": "F016", "goal": "G004", "severity": "critical", "source": "review", "title": "실제 CCTV·실종자 데이터는 데모 범위를 초과"}
+{"ts": "2026-07-18T03:31:10.203316+00:00", "event": "finding_added", "id": "F017", "goal": "G004", "severity": "critical", "source": "review", "title": "STOMP 목적지별 인가와 메시지 보안 요구 누락"}
+{"ts": "2026-07-18T03:31:10.457969+00:00", "event": "finding_added", "id": "F018", "goal": "G004", "severity": "high", "source": "review", "title": "MinIO TTL만으로 정시·완전 삭제를 증명할 수 없음"}
+{"ts": "2026-07-18T03:31:10.720613+00:00", "event": "finding_added", "id": "F019", "goal": "G004", "severity": "high", "source": "review", "title": "감사로그에 민감정보를 남길 위험"}
+{"ts": "2026-07-18T03:31:10.955147+00:00", "event": "finding_added", "id": "F020", "goal": "G004", "severity": "critical", "source": "review", "title": "보안·삭제 수용테스트가 Jira에 구체화되지 않음"}
+{"ts": "2026-07-18T03:31:19.009604+00:00", "event": "checkpoint", "id": "G004", "status": "complete", "evidence": "Spring Security·OWASP·MinIO·국가법령정보센터 기준으로 WebSocket 인가, 모의데이터 한정, 최소 감사메타, version-aware 삭제와 삭제 확인 테스트를 검증했고 F016~F020으로 기록했다.", "verify_cmd": "", "verify_evidence": ""}
+{"ts": "2026-07-18T03:31:19.351779+00:00", "event": "story_started", "id": "G005", "title": "G5"}
+{"ts": "2026-07-18T03:33:15.213776+00:00", "event": "finding_added", "id": "F021", "goal": "G005", "severity": "critical", "source": "command", "title": "RE-SF5-03이 단일 스프린트 범위를 초과"}
+{"ts": "2026-07-18T03:33:15.461743+00:00", "event": "finding_added", "id": "F022", "goal": "G005", "severity": "critical", "source": "command", "title": "핵심 과거탐색·자동파기 스토리에 완료조건이 없음"}
+{"ts": "2026-07-18T03:34:06.169468+00:00", "event": "checkpoint", "id": "G005", "status": "blocked", "evidence": "최종 판정은 현재안 미승인(NEEDS_WORK)이다. 22개 findings 중 PM 범위결정·Jira 재구성·실장비 벤치마크가 필요한 항목이 남아 승인 상태로 전환할 수 없다. Jira는 변경하지 않았다.", "verify_cmd": "python3 /Users/tttksj/.codex/plugins/cache/fablecodex/codex-fable5/0.5.1/skills/codex-fable5/scripts/codex_findings.py gate", "verify_evidence": "gate failed with 22 blocking findings; 현재안 승인 불가"}

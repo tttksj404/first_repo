@@ -1,0 +1,16 @@
+[Unit]
+Description=Engine A Trend (vol-targeted BTC/ETH SMA200) — daily oneshot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/engine_a_trend
+# DRY_RUN 디폴트: ENGINE_A_LIVE 미설정 = 실주문 차단(페이퍼).
+# 라이브 전환은 사용자 명시 승인 후에만: Environment=ENGINE_A_LIVE=I_UNDERSTAND_LIVE_RISK
+ExecStart=/usr/bin/env python3 %h/engine_a_trend/daemon.py live-once 7.48
+StandardOutput=append:%h/engine_a_trend/engine_a.log
+StandardError=append:%h/engine_a_trend/engine_a.log
+
+[Install]
+WantedBy=default.target

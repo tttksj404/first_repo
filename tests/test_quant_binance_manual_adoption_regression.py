@@ -189,6 +189,26 @@ class ManualAdoptionRegressionTests(unittest.TestCase):
         self.assertEqual(session.paper_positions["ETHUSDT"].origin, "adopted")
         self.assertEqual(session.paper_positions["ETHUSDT"].adoption_source, "runtime_restore_legacy")
 
+    def test_startup_recovery_respects_disable_position_adoption(self) -> None:
+        session = self._build_session(symbol="WLDUSDT", last_trade_price=0.5013)
+        session.live_positions_snapshot = [
+            {
+                "symbol": "WLDUSDT",
+                "holdSide": "long",
+                "total": "190",
+                "available": "190",
+                "openPriceAvg": "0.5189",
+                "markPrice": "0.5013",
+                "leverage": "7",
+                "cTime": "1781362237146",
+            }
+        ]
+
+        restored = session.restore_futures_state_from_runtime(state_payload={}, summary_payload={})
+
+        self.assertEqual(restored, 0)
+        self.assertNotIn("WLDUSDT", session.paper_positions)
+
     def test_restore_prefers_strategy_recovered_when_recent_live_order_matches_position(self) -> None:
         session = self._build_session(symbol="PEPEUSDT", last_trade_price=0.0000038)
         session.live_orders.append(

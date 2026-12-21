@@ -1,0 +1,51 @@
+{
+  "brief": "7월20일~8월12일 AI 실종자 CCTV MVP의 일정·아키텍처·보안·통합 실현 가능성 재검증",
+  "created": "2026-07-18T03:25:31.861059+00:00",
+  "goals": [
+    {
+      "id": "G001",
+      "title": "G1",
+      "objective": "첨부 기획·SRS·역할표와 현재 Jira 구조의 범위·충돌·누락을 재검증",
+      "status": "complete",
+      "evidence": "3개 첨부 요구사항과 2026-07-18 Jira 보드 DOM을 교차검증했고, 카메라 수·AI 경로·RBAC·보존정책·스프린트 준비도 충돌 5건을 F001~F005로 기록했다.",
+      "verify_cmd": "",
+      "verify_evidence": ""
+    },
+    {
+      "id": "G002",
+      "title": "G2",
+      "objective": "Jetson·CLIP·영상·통신·백엔드 구성의 기술 실현 가능성을 공식 자료로 검증",
+      "status": "complete",
+      "evidence": "NVIDIA Jetson/NanoOWL, OpenAI CLIP 모델카드, FFmpeg RTSP·segment, Spring STOMP, RabbitMQ 공식 문서를 교차검증했다. 단일 Orin Nano 연구용 E2E는 기술적으로 가능하나 4x10fps·p95 5초·실제 감시 활용은 미검증이며 F006~F010으로 기록했다.",
+      "verify_cmd": "",
+      "verify_evidence": ""
+    },
+    {
+      "id": "G003",
+      "title": "G3",
+      "objective": "6명 병렬 일정과 의존성·용량·통합 게이트를 계산해 납기 실현성을 판정",
+      "status": "complete",
+      "evidence": "18영업일·6명=108 gross person-days를 산출했고, 현실 가용 56.2 person-days 대비 전체 SRS 예상 74~108 person-days로 용량 초과를 판정했다. 개인 병목·계약 선동결·최종 3일 feature freeze 필요성을 F011~F015로 기록했다.",
+      "verify_cmd": "",
+      "verify_evidence": ""
+    },
+    {
+      "id": "G004",
+      "title": "G4",
+      "objective": "보안·개인정보·데이터 보관·감사로그·테스트 기준의 차단 위험을 판정",
+      "status": "complete",
+      "evidence": "Spring Security·OWASP·MinIO·국가법령정보센터 기준으로 WebSocket 인가, 모의데이터 한정, 최소 감사메타, version-aware 삭제와 삭제 확인 테스트를 검증했고 F016~F020으로 기록했다.",
+      "verify_cmd": "",
+      "verify_evidence": ""
+    },
+    {
+      "id": "G005",
+      "title": "G5",
+      "objective": "미해결 findings gate를 반영해 승인 가능 여부와 수정 스프린트안을 최종 판정",
+      "status": "blocked",
+      "evidence": "최종 판정은 현재안 미승인(NEEDS_WORK)이다. 22개 findings 중 PM 범위결정·Jira 재구성·실장비 벤치마크가 필요한 항목이 남아 승인 상태로 전환할 수 없다. Jira는 변경하지 않았다.",
+      "verify_cmd": "python3 /Users/tttksj/.codex/plugins/cache/fablecodex/codex-fable5/0.5.1/skills/codex-fable5/scripts/codex_findings.py gate",
+      "verify_evidence": "gate failed with 22 blocking findings; 현재안 승인 불가"
+    }
+  ]
+}
