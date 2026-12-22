@@ -35,7 +35,7 @@ def work(d,p):
     return d,b,[round(x) for x in s.values()],'통과' if not log[-1] else '남은 문제',log,'겹침 E',round(ov(t,S),2),'F',round(ov((H/'psg'/f'{d}_F.txt').read_text(),S),2)
 def main():
     q.H=H; y.H=H; t0=time.time(); ko=lambda s:len(re.findall('[가-힣]',s))/max(1,len(Zs(s)))
-    D=[d for d in sorted(go8.SRC) if (C/'pair8/psg'/f'{d}_F.txt').exists() and ko(q.SRC(d))>.5]; PR={d:k13.prompts(d)['W']+EXC for d in D}; assert all(Zs(q.SRC(d))[2000:2100] in Zs(PR[d]) for d in D); print('원문',len(D),D,flush=True); err=0
+    D=[d for d in sorted(go8.SRC) if (C/'pair8/psg'/f'{d}_F.txt').exists() and ko(q.SRC(d))>.5]; D=[d for d in D if 'all' in sys.argv or any(glob.glob(str(C/p/f'duel/{d}_F__*.json')) for p in('pair13','pair14'))]; PR={d:k13.prompts(d)['W']+EXC for d in D}; assert all(Zs(q.SRC(d))[2000:2100] in Zs(PR[d]) for d in D); print('원문',len(D),D,flush=True); err=0
     with ThreadPoolExecutor(7) as e:
         for d,f in [(d,e.submit(work,d,PR[d])) for d in D]:
             try: print(*f.result(),flush=True)

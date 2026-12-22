@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -401,3 +402,21 @@ def test_run_coder_shared_goes_to_system_slot(monkeypatch):
     assert seen["env"]["DISABLE_PROMPT_CACHING"] == "1"
     with pytest.raises(ValueError):
         lop.run_coder("작업", "m", shared="원문")
+
+
+def test_run_coder_logs_usage_and_returns_text(monkeypatch, tmp_path):
+    import leet_option_profile as lop
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen["cmd"] = cmd
+        body = json.dumps({"result": "지문", "total_cost_usd": 0.1, "usage": {"output_tokens": 9, "output_tokens_details": {"thinking_tokens": 7}}})
+        return type("R", (), {"returncode": 0, "stdout": body, "stderr": ""})()
+
+    monkeypatch.setattr(lop.subprocess, "run", fake)
+    monkeypatch.setattr(lop, "USAGE_LOG", tmp_path / "u.jsonl")
+    assert lop.run_coder("작업", "m", lite=True, effort="low") == "지문"
+    assert seen["cmd"][seen["cmd"].index("--effort") + 1] == "low"
+    assert json.loads((tmp_path / "u.jsonl").read_text())["think"] == 7
+    monkeypatch.setattr(lop, "USAGE_LOG", tmp_path / "없는폴더" / "u.jsonl")
+    assert lop.run_coder("작업", "m", lite=True) == "지문"

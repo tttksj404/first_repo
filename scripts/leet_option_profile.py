@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -76,16 +77,19 @@ def render_set(path: Path) -> str:
 
 
 LITE_CWD = Path.home() / ".cache/leet_lite"
+USAGE_LOG = Path.home() / ".cache" / "leet_usage.jsonl"
 
 
-def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False, shared: str = "", once: bool = False) -> str:
+def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False, shared: str = "", once: bool = False, effort: str = "") -> str:
     """lite=True는 판정·코딩용이다. 도구, 설정(CLAUDE.md·훅), 스킬을 빼서 호출당 고정 입력을 약 4.6만 토큰 줄인다.
     shared는 여러 호출이 함께 쓰는 긴 글(원문)이다. 시스템 자리에 넣어야 지시문이 달라도 캐시를 함께 읽는다(lite 전용).
-    once는 같은 입력을 다시 쓰지 않는 호출(나란히 비교)이다. 캐시를 꺼서 저장료를 내지 않는다(실측 $0.058 → $0.036)."""
+    once는 같은 입력을 다시 쓰지 않는 호출(나란히 비교)이다. 캐시를 꺼서 저장료를 내지 않는다(실측 $0.058 → $0.036).
+    effort는 쓰기 전 생각의 양이다(low~max). 호출마다 실제 사용량을 USAGE_LOG에 남긴다."""
     if shared and not lite:
         raise ValueError("shared는 lite=True에서만 쓴다")
     cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--strict-mcp-config", "--model", model,
            "--max-budget-usd", os.environ.get("LEET_PROFILE_MAX_BUDGET_USD", "2.0")]
+    cmd += ["--output-format", "json"] + (["--effort", effort] if effort else [])
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     if once:
         env["DISABLE_PROMPT_CACHING"] = "1"
@@ -105,7 +109,21 @@ def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False, 
     if r.returncode:  # 로그인 만료·사용량 한도로 실패한 호출이 빈 결과로 묻히지 않게 알린다
         print(f"run_coder 실패(exit {r.returncode}): {(r.stdout or r.stderr).strip()[:160]}", file=sys.stderr)
         return ""
-    return r.stdout
+    try:
+        d = json.loads(r.stdout)
+        out = d["result"]
+    except (ValueError, TypeError, KeyError):
+        return r.stdout
+    try:  # 기록 실패가 결과를 버리게 두지 않는다
+        u = d.get("usage") or {}
+        with USAGE_LOG.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"t": time.strftime("%m-%dT%H:%M"), "job": Path(sys.argv[0]).stem, "head": prompt[:24], "effort": effort,
+                                "write": u.get("cache_creation_input_tokens"), "read": u.get("cache_read_input_tokens"), "in": u.get("input_tokens"),
+                                "out": u.get("output_tokens"), "think": (u.get("output_tokens_details") or {}).get("thinking_tokens"),
+                                "usd": d.get("total_cost_usd")}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
+    return out or ""
 
 
 def profile(coded: dict) -> dict:
