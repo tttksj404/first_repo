@@ -88,8 +88,8 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
    - **pair15 (완료, 기준 충족)**: 한국어 논문 16편에서 E 43.0% [30, 55], v10 56.2%, 차이 -13.3%p [-23, -4]. 새 논문 확인 뒤 생산에 넣는다.
    - **완성 기준 (2026-12-23 사용자 지시)**: 어떤 논문으로도 기출 수준이어야 한다. ① 새 논문에서 나란히 비교가 진짜 기출과 구별되지 않고 ② 출제위원 검토(`exam/exam.py`) 통과율이 기출과 비슷하고 ③ 분야·언어별로 크게 떨어지는 곳이 없어야 한다. 원문 교체 비율도 함께 보고한다.
    - **pair16 (완료, 채택)**: 결함 두 가지가 기출 수준으로 줄고 들킨 비율은 그대로다.
-   - **pair17 (진행 중)**: 외국어 논문을 한국어 학술문으로 옮긴 뒤 발췌. `cd ~/.cache/leet_work/pair17 && /usr/local/bin/python3 go17.py`.
-   - **새 논문 확인 (준비 완료)**: 생산 스크립트 `scripts/leet_passage_v11.py`로 `cd ~/.cache/leet_work/hold && /usr/local/bin/python3 hold.py 1`(12편), 이어서 `hold.py 2`(24편). 기준은 `experiments/hold_PREREG.md`. 통과하기 전에는 스킬이 v10을 쓴다.
+   - **pair17 (완료, 기각)**: 외국어 논문을 번역해 발췌해도 87.5%가 들킨다(v10 93.8%). 외국어 논문은 아직 풀지 못했다.
+   - **새 논문 확인 (한국어 12편, 진행 중)**: 생산 스크립트 `scripts/leet_passage_v11.py`를 고치지 않고 `cd ~/.cache/leet_work/hold && /usr/local/bin/python3 hold.py ko`(있는 결과는 건너뛴다). 기준은 `experiments/hold_PREREG.md`. 통과하기 전에는 스킬이 v10을 쓴다.
    - **효율**: 초고 출력의 89%가 생각이다. `run_coder(..., effort="medium")`은 점수가 떨어지지 않았고 low는 비용이 1/4이지만 점수가 낮은 쪽이다. 호출별 실제 사용량은 `~/.cache/leet_usage.jsonl`에 쌓인다.
    - **pair8 (중간 기준 통과, v10으로 교체)**: 생산 절차가 기준을 모두 통과했다(단독 77.5 대 기출 72.6, 나란히 비교 54.5%, 감사 22/22). 스킬 v10으로 넣었고 `scripts/leet_passage_make.py`가 실행한다. 한계는 `pair_RESULTS.md`에 있다.
    - **다음: 문항 단계**. 통과한 지문 22편(`pair8/psg/*_F.txt`)에 문항을 붙여 세트 전체를 2027 기출과 비교한다.
