@@ -361,3 +361,24 @@ class MarkerTests(unittest.TestCase):
         self.assertEqual(marker_disorder("가 ㉡ 나 ㉠"), 1)
         self.assertEqual(marker_disorder("가 ㉡ 나"), 1)
         self.assertEqual(marker_disorder("가 ㉠ 나 ㉠"), 1)
+
+
+def test_passage_make_edits_and_gates(tmp_path, monkeypatch):
+    import pytest
+    import leet_passage_make as pm
+    assert pm.apply_edits("가. 나. 다.", [{"old": "나.", "new": "라."}]) == "가. 라. 다."
+    for bad in ({"old": "없음.", "new": "x"}, {"old": "가.", "new": ""}, {"old": ".", "new": "x"}):
+        with pytest.raises(ValueError):
+            pm.apply_edits("가. 나.", [bad])
+    src = tmp_path / "s.md"
+    src.write_text("원문 " * 3000, encoding="utf-8")
+    monkeypatch.setattr(pm, "LITE_CWD", tmp_path / "lite")
+    monkeypatch.setattr(pm, "draft", lambda i, *a: f"초고{i}.")
+    audits = iter([{"counts": {"distorted": 1}, "problems": [{"type": "distorted", "sentence": "초고1.", "why": "x"}]}, {"counts": {"distorted": 0}, "problems": []}])
+    monkeypatch.setattr(pm, "score", lambda n, *a: {"draft0": 50, "draft1": 80, "draft2": 61}[n])
+    monkeypatch.setattr(pm, "ask", lambda p, *a: {"edits": [{"old": "초고1.", "new": "수정본."}]} if p.name.startswith("fix") else next(audits))
+    monkeypatch.chdir(tmp_path)
+    arg = ["--source", str(src), "--field", "law", "--out", str(tmp_path / "o.txt"), "--work", str(tmp_path / "w")]
+    assert pm.main(arg) == 0 and (tmp_path / "o.txt").read_text(encoding="utf-8") == "수정본.\n"
+    monkeypatch.setattr(pm, "score", lambda *a: 59.9)
+    assert pm.main(arg) == 3

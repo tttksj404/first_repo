@@ -77,7 +77,8 @@ tools/leet/sync_push.sh "LEET: <무엇을 했는지>"
    - `claude -p` 로그인이 만료되면 빈 결과로 끝나고도 DONE이 찍힌다. 끝난 뒤 지문·판정 파일 수를 반드시 센다.
 2. **pair5 (완료, 기각)**: 변환 과정을 지시로 준 T·P·M 모두 v9.4b를 넘지 못했다. 규칙을 뺀 P·M은 37~42점으로 크게 나빴다.
    - **pair7 (완료)**: v9.4b 그대로는 64.3%로 불통과, 초고 3편 중 고르기(S)는 54.0%로 통과, 고쳐 쓰기(R)는 기각.
-   - **pair8 (진행 중)**: 생산 절차 확증. 초고 3편 → 선별 → 60점 관문 → 원문 감사 → 틀린 문장만 수정. 기준은 `pair8_PREREG.md`. 이어서 하기: `cd ~/.cache/leet_work/pair8 && /usr/local/bin/python3 go8.py` → ev 폴더에 F·A 복사 → `DUELDIR=$PWD duel.py ev F`, `ev A` → `score8.py`. 통과하면 이 절차를 `/generate-leet`에 넣는다.
+   - **pair8 (완료, 채택)**: 생산 절차가 기준을 모두 통과했다(단독 77.5 대 기출 72.6, 나란히 비교 54.5%, 감사 22/22). 스킬 v10으로 넣었고 `scripts/leet_passage_make.py`가 실행한다. 한계는 `pair_RESULTS.md`에 있다.
+   - **다음: 문항 단계**. 통과한 지문 22편(`pair8/psg/*_F.txt`)에 문항을 붙여 세트 전체를 2027 기출과 비교한다.
    - 판정·코딩 호출은 반드시 `run_coder(..., lite=True)`를 쓴다(호출당 약 4.6만 토큰 절약).
 3. <보기> 설계 수정: 생성 <보기>의 사례가 지문 조건에 1:1로 대응한다는 지적이 있다. 지문이 끝난 뒤에 한다.
 4. `cbt_integration._list_cbt_files` 경로 버그: `LEET-CBT/{언어이해,추리논증}/CBT_*.md`를 찾는데 실제 파일은 `LEET-CBT/LEET_*_Day*.md`다.
