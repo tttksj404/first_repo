@@ -390,11 +390,14 @@ def test_run_coder_shared_goes_to_system_slot(monkeypatch):
     seen = {}
 
     def fake(cmd, **kw):
-        seen.update(cmd=cmd, input=kw["input"])
+        seen.update(cmd=cmd, input=kw["input"], env=kw["env"])
         return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
 
     monkeypatch.setattr(lop.subprocess, "run", fake)
     assert lop.run_coder("작업", "m", lite=True, shared="[원문] 가나다") == "ok"
     assert seen["cmd"][seen["cmd"].index("--system-prompt") + 1].endswith("[원문] 가나다") and seen["input"] == "작업"
+    assert "DISABLE_PROMPT_CACHING" not in seen["env"]
+    lop.run_coder("작업", "m", lite=True, once=True)
+    assert seen["env"]["DISABLE_PROMPT_CACHING"] == "1"
     with pytest.raises(ValueError):
         lop.run_coder("작업", "m", shared="원문")
