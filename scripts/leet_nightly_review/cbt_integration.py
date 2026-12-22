@@ -5,10 +5,11 @@ import logging
 from datetime import date
 from pathlib import Path
 
-from .config import CBT_DIR, WEEKDAY_CBT_TYPE, REPO
+from .config import CBT_DIR, WEEKDAY_CBT_TYPE, REPO, VAULT
 
 log = logging.getLogger('leet_nightly')
 
+GENERATED_DIR = VAULT / '01. Areas' / 'LEET-CBT'  # /generate-leet 저장 위치
 CLAUDE_BIN = Path.home() / '.local' / 'bin' / 'claude'
 # /generate-leet 실측: v6 1세트 $1.5~1.6·5~11분, v7.1(Opus 풀이·비평 게이트) $2.8~3.6·최대 30분.
 # 구 한도($1.0 / 600초)로는 중간에 잘린다.
@@ -112,11 +113,12 @@ def _select_topic(error_analysis: dict, cbt_type: str) -> str | None:
 
 
 def _list_cbt_files(cbt_type: str) -> list[Path]:
-    """해당 유형의 CBT 파일 목록"""
-    subdir = CBT_DIR / ('언어이해' if cbt_type == '언어이해' else '추리논증')
-    if not subdir.exists():
-        return []
-    return list(subdir.glob('CBT_*.md'))
+    """해당 유형의 CBT 파일 목록. /generate-leet의 저장 위치(01. Areas/LEET-CBT)와 예전 위치를 함께 본다."""
+    kind = '언어' if cbt_type == '언어이해' else '추리'
+    found = [p for p in GENERATED_DIR.rglob(f'LEET_{kind}*_Day*.md')
+             if not any(part.startswith('_') for part in p.relative_to(GENERATED_DIR).parts)] if GENERATED_DIR.exists() else []
+    old = CBT_DIR / ('언어이해' if cbt_type == '언어이해' else '추리논증')
+    return found + (list(old.glob('CBT_*.md')) if old.exists() else [])
 
 
 def _find_latest_cbt(cbt_type: str) -> Path | None:
