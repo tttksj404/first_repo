@@ -3,8 +3,8 @@ import json,glob,math,random,collections,re,statistics as st
 from pathlib import Path
 C=Path.home()/'.cache/leet_work'; X=[]
 for f in glob.glob(str(C/'ref/duel/*.json')): a,b=Path(f).stem.split('__'); X.append((a,b,1-json.load(open(f))['hit'],'ref'))
-for p,v in(('pair16','G'),('pair16','E'),('pair16','F'),('pair17','L'),('hold','H')):
-    for f in glob.glob(str(C/p/f'duel/*_{v}__*.json')): a,k=Path(f).stem.split('__'); X.append((f'{v}:{a[:-2]}',k,1-json.load(open(f))['hit'],v))   # 1 = 앞이 진짜로 뽑힘
+for p,v in(('pair16','G'),('pair16','E'),('pair16','F'),('pair17','L'),('pair19','L'),('pair20','B'),('hold','H')):
+    for f in glob.glob(str(C/p/f'duel/*_{v}__*.json')): a,k=Path(f).stem.split('__'); v2='N' if p=='pair19' else v; X.append((f'{v2}:{a[:-2]}',k,1-json.load(open(f))['hit'],v2))   # 1 = 앞이 진짜로 뽑힘
 def fit(X,lam=.15,it=250):
     s=collections.defaultdict(float)
     for _ in range(it):
@@ -16,7 +16,7 @@ def fit(X,lam=.15,it=250):
 s=fit(X); real=[k for k in s if k[0]=='R']; m=st.mean(s[k] for k in real); sig=lambda x:1/(1+math.exp(-x))
 def exp_hit(S,ks): return st.mean(st.mean(sig(S[r]-S[k]) for r in real) for k in ks)   # 기출 36편 전체와 붙었을 때 들킬 비율
 print('기출끼리 기대값',round(exp_hit(s,real),3))
-for v in 'FEGLH': ks=[k for k in s if k.startswith(v+':')]; raw=st.mean(st.mean(1-y for a,b,y,_ in X if a==k) for k in ks); opp=st.mean(s[b] for a,b,y,q in X if q==v)-m; print(v,len(ks),'그대로',round(raw,3),'상대를 맞춘 값',round(exp_hit(s,ks),3),'만난 기출의 평균 세기',round(opp,2))
+for v in 'FEGLNBH': ks=[k for k in s if k.startswith(v+':')]; raw=st.mean(st.mean(1-y for a,b,y,_ in X if a==k) for k in ks); opp=st.mean(s[b] for a,b,y,q in X if q==v)-m; print(v,len(ks),'그대로',round(raw,3),'상대를 맞춘 값',round(exp_hit(s,ks),3),'만난 기출의 평균 세기',round(opp,2))
 # 단독 점수와 들킨 비율
 S={}
 for f in glob.glob(str(C/'hold/js/*_make.json')):
