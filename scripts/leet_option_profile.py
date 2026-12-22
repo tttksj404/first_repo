@@ -75,12 +75,24 @@ def render_set(path: Path) -> str:
     return render_verbal_set(paras, qs)
 
 
-def run_coder(prompt: str, model: str) -> str:
+LITE_CWD = Path.home() / ".cache/leet_lite"
+
+
+def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False) -> str:
+    """lite=True는 판정·코딩용이다. 도구, 설정(CLAUDE.md·훅), 스킬을 빼서 호출당 고정 입력을 약 4.6만 토큰 줄인다."""
     cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--strict-mcp-config", "--model", model,
            "--max-budget-usd", os.environ.get("LEET_PROFILE_MAX_BUDGET_USD", "2.0")]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+    cwd = None
+    if lite:
+        cmd += ["--tools", "", "--setting-sources", "", "--disable-slash-commands",
+                "--system-prompt", "너는 LEET 언어이해 전문가다. 요청한 형식으로만 답한다."]
+        LITE_CWD.mkdir(parents=True, exist_ok=True)
+        cwd = LITE_CWD
+    elif not tools:
+        cmd += ["--tools", ""]
     try:
-        r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env, check=False,
+        r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, env=env, check=False, cwd=cwd,
                            timeout=int(os.environ.get("LEET_PROFILE_TIMEOUT", "1200")))
     except subprocess.TimeoutExpired:
         return ""

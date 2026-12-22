@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 H=Path(__file__).parent; C=H.parent; sys.path[:0]=[str(C/'pair3'),str(C/'pair6')]
 import run as p3
 b=p3.R['pair2']; b.H=H
+_rc=b.run_coder
+b.run_coder=lambda q,m,lite=False:_rc(q,m,lite=lite,tools=False)   # 쓰기도 도구 목록은 싣지 않는다
 F=['law','law','society','society','humanities','humanities','science','science','art']   # fetch.py 분야 순서: 법·정치·경제·사회·역사·철학·생명·공학·예술
 D=[d for d in range(301,319) if (C/'new3/src'/f'{d}.md').exists()]
 b.SRC={d:F[(d-301)//2] for d in D}; b.source=lambda d:(C/'new3/src'/f'{d}.md').read_text()[:90000]
@@ -13,7 +15,7 @@ def sj(name,t,n=3):   # 선별 판정(평가에 쓰지 않는다)
         o=H/'sel'/f'{name}_{j}.json'
         if not o.exists():
             for _ in range(2):
-                r=b.extract_obj(b.run_coder(b.JP+t,b.M))
+                r=b.extract_obj(b.run_coder(b.JP+t,b.M,lite=True))
                 if r and 'p_real' in r: o.write_text(json.dumps(r,ensure_ascii=False)); break
         if o.exists(): out.append(json.load(open(o)))
     return st.mean(float(x['p_real']) for x in out),out
@@ -58,7 +60,7 @@ def main():
     t0=time.time()
     with ThreadPoolExecutor(12) as e:
         for r in e.map(work,D): print(*r,flush=True)
-    J=[(f'{d}_{v}',j) for d in D for v in 'ASR' for j in range(5)]
+    J=[(f'{d}_{v}',j) for d in D for v in 'ASR' for j in range(2)]
     with ThreadPoolExecutor(20) as e: list(e.map(lambda a:b.judge(a[0],(H/'psg'/f'{a[0]}.txt').read_text(),a[1]),J))
     miss=[a for a in J if not (H/'jdg'/f'{a[0]}_{a[1]}.json').exists()]
     print('미완성' if miss else 'DONE','원문',len(D),'판정 누락',len(miss),round((time.time()-t0)/60,1),'min')

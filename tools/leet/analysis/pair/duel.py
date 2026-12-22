@@ -26,7 +26,7 @@ def one(a):
     if f.exists(): return
     x,y=(REAL[i],t) if o==1 else (t,REAL[i])
     for _ in range(2):
-        r=ex(b.run_coder(P%(x,y),b.M))
+        r=ex(b.run_coder(P%(x,y),b.M,lite=True))
         if r and r.get('real') in (1,2,'1','2'):
             r['hit']=int(int(r['real'])==o); r['order']=o; f.write_text(json.dumps(r,ensure_ascii=False)); return
 def main(folder,v,lo=0,hi=999):
@@ -35,7 +35,7 @@ def main(folder,v,lo=0,hi=999):
     for k,t in G.items():
         o=[1]*4+[2]*4; random.Random(k).shuffle(o); o=o[:len(REAL)]; jobs+=[(k,t,i,q) for i,q in zip(sorted(REAL),o)]
     t0=time.time()
-    with ThreadPoolExecutor(10) as e: list(e.map(one,jobs))
+    with ThreadPoolExecutor(16) as e: list(e.map(one,jobs))
     D={(k,i):json.load(open(H/'duel'/f'{k}__{i}.json')) for k,_,i,_ in jobs if (H/'duel'/f'{k}__{i}.json').exists()}
     ks=sorted(G); R=sorted(REAL); rnd=random.Random(0)
     def bs():
