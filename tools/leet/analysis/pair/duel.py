@@ -2,7 +2,8 @@
 import sys,json,re,random,collections,statistics as st,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-H=Path(__file__).parent; C=H.parent; sys.path[:0]=[str(C/'pair3')]
+import os
+H=Path(os.environ.get('DUELDIR',Path(__file__).parent)); C=Path(__file__).resolve().parent.parent; sys.path[:0]=[str(C/'pair3')]
 import run as p3
 b=p3.R['pair2']; ex=b.extract_obj
 key=json.load(open(C/'judge/verify101_psg/key.json'))
