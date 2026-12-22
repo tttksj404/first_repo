@@ -4,7 +4,7 @@
 외국어 논문이면 한국어 학술문으로 번역 → 논문 문장을 살린 초고 3편 → 단독 판정으로 순위 → 설명 없이 쓴 개념과 뒤바뀐 순서만 수정
 → 원문과 모순되는지 검사 → 출제위원 검토 → 저장. 떨어지면 다음 순위 초고로 한 번 더 한다. 중간 결과는 --work에 남아 이어서 한다.
 
-exit 0 통과 / 1 검사 미통과(원문 교체) / 2 입력·호출 오류 / 3 초고가 모두 60점 미만(원문 교체)
+exit 0 통과 / 1 검사 미통과(원문 교체) / 2 입력·호출 오류 / 3 초고가 모두 84점 미만(원문 교체)
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import leet_passage_make as v10  # noqa: E402
 from leet_option_profile import extract_obj, run_coder  # noqa: E402
 
-GATE, DRAFTS, TRIES = 60, 3, 2
+GATE, DRAFTS, TRIES = 84, 3, 2  # 84점 미만은 처음 보는 15편에서 82.5% 들켰다(pair22). 새 논문 확인 전 후보값
 MAX_DEFECTS, MIN_ITEMS = 9, 18  # 진짜 기출 36편 중 32편이 통과하는 선
 DEFECTS = ("undefined", "order", "dangling", "gap", "attribution", "redundant")
 ITEMS = ("infer", "contrast", "apply")

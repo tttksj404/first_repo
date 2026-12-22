@@ -439,7 +439,7 @@ def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
         return '{"problems": []}'
 
     monkeypatch.setattr(v, "run_coder", fake)
-    monkeypatch.setattr(v.v10, "score", lambda n, *a: {"draft0": 70, "draft1": 90, "draft2": 50}[n])
+    monkeypatch.setattr(v.v10, "score", lambda n, *a: {"draft0": 84, "draft1": 90, "draft2": 83}[n])
     monkeypatch.setattr(v, "ThreadPoolExecutor", lambda n: __import__("concurrent.futures", fromlist=["x"]).ThreadPoolExecutor(1))
     src = tmp_path / "s.md"
     src.write_text("An English source paper. " * 400, encoding="utf-8")
@@ -448,7 +448,7 @@ def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
     assert "1번 문장" in (tmp_path / "o.txt").read_text(encoding="utf-8")
     assert any("옮긴 문장이다" in p for p, _ in calls if "발췌와 연결" in p)
     assert all("English source" in s for p, s in calls if '"problems"' in p)
-    monkeypatch.setattr(v.v10, "score", lambda *a: 59)
+    monkeypatch.setattr(v.v10, "score", lambda *a: 83)
     assert v.main(arg) == 3
 
 
