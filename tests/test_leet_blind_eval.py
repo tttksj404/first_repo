@@ -420,3 +420,33 @@ def test_run_coder_logs_usage_and_returns_text(monkeypatch, tmp_path):
     assert json.loads((tmp_path / "u.jsonl").read_text())["think"] == 7
     monkeypatch.setattr(lop, "USAGE_LOG", tmp_path / "없는폴더" / "u.jsonl")
     assert lop.run_coder("작업", "m", lite=True) == "지문"
+
+
+def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
+    import leet_passage_v11 as v
+    assert v.is_korean("한국어 논문이다") and not v.is_korean("An English paper 논문")
+    assert v.apply_edits("첫 문장은 이렇다. 끝.", [{"old": "첫 문장은 이렇다.", "new": "고친 문장이다."}, {"old": "없는 문장은 넘긴다.", "new": "x"}]) == ("고친 문장이다. 끝.", 1)
+    calls = []
+
+    def fake(prompt, model, lite=False, shared="", once=False, effort=""):
+        calls.append((prompt, shared))
+        if "[번역 작업]" in prompt:
+            return "<tr>" + "옮긴 문장이다. " * 700 + "</tr>"
+        if "발췌와 연결" in prompt:
+            return "<passage>" + f"초고 본문 {sum('발췌와 연결' in c[0] for c in calls)}번 문장이다. " * 130 + "</passage>"
+        if '"weakest"' in prompt:  # 1순위 초고(2번)는 출제위원 검토에서 떨어진다
+            return json.dumps({**{k: ["x"] * (2 if "2번" in prompt and k not in v.FIXABLE else 0) for k in v.DEFECTS}, **dict.fromkeys(v.ITEMS, 5 if "2번" in prompt else 7)})
+        return '{"problems": []}'
+
+    monkeypatch.setattr(v, "run_coder", fake)
+    monkeypatch.setattr(v.v10, "score", lambda n, *a: {"draft0": 70, "draft1": 90, "draft2": 50}[n])
+    monkeypatch.setattr(v, "ThreadPoolExecutor", lambda n: __import__("concurrent.futures", fromlist=["x"]).ThreadPoolExecutor(1))
+    src = tmp_path / "s.md"
+    src.write_text("An English source paper. " * 400, encoding="utf-8")
+    arg = ["--source", str(src), "--field", "law", "--out", str(tmp_path / "o.txt"), "--work", str(tmp_path / "w")]
+    assert v.main(arg) == 0
+    assert "1번 문장" in (tmp_path / "o.txt").read_text(encoding="utf-8")
+    assert any("옮긴 문장이다" in p for p, _ in calls if "발췌와 연결" in p)
+    assert all("English source" in s for p, s in calls if '"problems"' in p)
+    monkeypatch.setattr(v.v10, "score", lambda *a: 59)
+    assert v.main(arg) == 3

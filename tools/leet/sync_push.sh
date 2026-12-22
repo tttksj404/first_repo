@@ -8,7 +8,7 @@ WT="${LEET_SYNC_WT:-$HOME/.leet_sync_worktree}"
 MSG="${1:-LEET: 파이프라인 동기화}"
 FILES=(
   scripts/leet_blind_eval.py scripts/leet_option_profile.py scripts/leet_style_profile.py
-  scripts/leet_source_audit.py scripts/leet_passage_make.py scripts/leet_structure_gate.py scripts/leet_stitch_gate.py scripts/leet_solve_gate.py
+  scripts/leet_source_audit.py scripts/leet_passage_make.py scripts/leet_passage_v11.py scripts/leet_structure_gate.py scripts/leet_stitch_gate.py scripts/leet_solve_gate.py
   scripts/leet_quality_critic.py scripts/leet_official_textify.py scripts/leet_vision_ocr.swift
   scripts/leet_nightly_review/cbt_integration.py scripts/data/leet_structure_profile.json
   tests/test_leet_blind_eval.py tests/test_leet_official_textify.py
