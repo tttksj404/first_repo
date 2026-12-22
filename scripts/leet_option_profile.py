@@ -84,6 +84,9 @@ def run_coder(prompt: str, model: str) -> str:
                            timeout=int(os.environ.get("LEET_PROFILE_TIMEOUT", "1200")))
     except subprocess.TimeoutExpired:
         return ""
+    if r.returncode:  # 로그인 만료·사용량 한도로 실패한 호출이 빈 결과로 묻히지 않게 알린다
+        print(f"run_coder 실패(exit {r.returncode}): {(r.stdout or r.stderr).strip()[:160]}", file=sys.stderr)
+        return ""
     return r.stdout
 
 

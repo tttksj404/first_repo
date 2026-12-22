@@ -35,6 +35,6 @@ git add -- "${FILES[@]}"
 if git diff --cached --quiet; then echo "sync: 변경 없음"; exit 0; fi
 git commit -q -m "$MSG
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git push -q origin HEAD:main
 echo "sync: pushed $(git rev-parse --short HEAD) → origin/main"

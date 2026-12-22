@@ -56,11 +56,17 @@ OPT_REAL_MARKERS = {"~적인/~적으로": r"적[인으]", "~을 위해": r"위�
 # 걸린다. 기출 표지는 최근 기출(2027 세트 평균 2.3개, 절반이 0개)에서 드물어 개정 방향으로만 쓴다.
 OPT_THRESHOLDS = {"opt_gen_markers": ("max", 2)}
 THRESHOLDS = {"sent_len": ("min", 46.0), "claudeisms": ("max", 2.5), "register": ("min", 4.0), "cliches": ("max", 1),
-              "habits": ("max", 1), "open_end": ("max", 0)}
+              "habits": ("max", 1), "open_end": ("max", 0), "marker_disorder": ("max", 0)}
 
 
 def norm(text: str) -> str:
     return re.sub(r"\s+", "", text)
+
+
+def marker_disorder(passage: str) -> int:
+    """㉠㉡… 표지가 나오는 순서와 다르거나 본문에서 다시 쓰였는지. 기출 60지문(표지 사용 22)에는 둘 다 없다."""
+    marks = re.findall("[㉠-㉭]", passage)
+    return int(marks != [chr(ord("㉠") + i) for i in range(len(marks))])
 
 
 def style_metrics(passage: str) -> dict:
@@ -83,6 +89,7 @@ def style_metrics(passage: str) -> dict:
         "register_counts": counts_r,
         "cliches": sum(counts_x.values()),
         "cliche_counts": {k: v for k, v in counts_x.items() if v},
+        "marker_disorder": marker_disorder(passage),
         "open_end": sum(len(re.findall(p, t)) for p in OPEN_END.values()),
         "open_end_hits": [k for k, p in OPEN_END.items() if re.search(p, t)],
         "habits": len(habit_out),
@@ -128,6 +135,9 @@ def advice(m: dict) -> list[str]:
     if m["cliches"] > THRESHOLDS["cliches"][1]:
         out.append(f"상투구·당위형 결말 {m['cliche_counts']}: 지우거나 구체적 진술로 바꾼다. 마지막 문단은 '~할 필요가 있다/"
                    "고려되어야 한다'로 정리하지 말고, 앞에서 세운 구분이나 결론을 확정하는 진술로 닫는다.")
+    if m["marker_disorder"]:
+        out.append("㉠㉡ 표지가 나오는 순서와 다르거나 본문에서 다시 쓰였다: 앞에서부터 한 번씩만 붙이고, 다시 가리킬 때는 말로 쓴다. "
+                   "문항의 표지도 맞춘다.")
     if m["open_end"] > THRESHOLDS["open_end"][1]:
         out.append(f"과제 제시형 열린 결말 {m['open_end_hits']}: 기출 211지문에는 거의 없다. '~의 시험대가 된다', "
                    "'남은 문제다', '물음으로 남는다'를 지우고, 지문의 논지(대비·조건·평가)를 확정하는 문장으로 끝낸다.")

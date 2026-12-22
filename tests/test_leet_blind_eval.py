@@ -351,3 +351,13 @@ class StitchGateTests(unittest.TestCase):
         import leet_stitch_gate as st
         m = st.metrics({"sentences": [{"op": "원문외"}, {"op": "재진술", "terms_kept": 2}]})
         self.assertEqual(m["n"], 1)
+
+
+class MarkerTests(unittest.TestCase):
+    def test_marker_disorder(self) -> None:
+        from leet_style_profile import marker_disorder
+        self.assertEqual(marker_disorder("가 ㉠ 나 ㉡ 다"), 0)
+        self.assertEqual(marker_disorder("표지 없음"), 0)
+        self.assertEqual(marker_disorder("가 ㉡ 나 ㉠"), 1)
+        self.assertEqual(marker_disorder("가 ㉡ 나"), 1)
+        self.assertEqual(marker_disorder("가 ㉠ 나 ㉠"), 1)
