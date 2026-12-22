@@ -178,6 +178,7 @@ def check(tag: str, text: str, shared: str, model: str, work: Path) -> tuple[str
 
 def make(source: str, field: str, model: str, work: Path) -> tuple[int, str, str]:
     """(exit 코드, 지문, 한 줄 기록)"""
+    work.mkdir(parents=True, exist_ok=True)  # 호출을 쓴 뒤 저장에 실패하지 않게 먼저 만든다
     shared = "[원문]\n" + source[:90000]
     base = source if is_korean(source) else text_call(work / "translation.txt", "tr", 3500, TRANSLATE, model, shared=shared, effort="low")
     p = draft_prompt(base, field)

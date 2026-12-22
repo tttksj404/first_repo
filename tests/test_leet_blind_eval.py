@@ -450,3 +450,21 @@ def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
     assert all("English source" in s for p, s in calls if '"problems"' in p)
     monkeypatch.setattr(v.v10, "score", lambda *a: 59)
     assert v.main(arg) == 3
+
+
+def test_passage_v11_make_creates_work_dir_before_calls(tmp_path, monkeypatch):
+    import pytest
+    import leet_passage_v11 as v
+
+    work = tmp_path / "new" / "deep"
+
+    def fake(prompt, model, **kw):
+        assert work.is_dir()
+        raise RuntimeError("called")
+
+    for mod in (v, v.v10):
+        if hasattr(mod, "run_coder"):
+            monkeypatch.setattr(mod, "run_coder", fake)
+    with pytest.raises(RuntimeError):
+        v.make("English source text. " * 500, "law", "m", work)
+    assert work.is_dir()

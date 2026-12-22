@@ -25,5 +25,7 @@ def main():
     for k in D:
         z=[x['hit'] for a,x in Z if a[0]==k and x]
         if z: m[k]=st.mean(z)
-    w=list(m.values()); B=sorted(st.mean(r.choices(w,k=len(w))) for _ in range(4000)); print('비교',len(J),'누락',sum(x is None for _,x in Z),'완성',len(w),'/ 10'); print('들킨 비율',round(st.mean(w),3),(round(B[100],2),round(B[3900],2)),{k:round(x,2) for k,x in m.items()}); print('DONE',round((time.time()-t0)/60,1),'분')
+    w=list(m.values())
+    if not w: print('완성된 지문 없음'); return
+    B=sorted(st.mean(r.choices(w,k=len(w))) for _ in range(4000)); print('비교',len(J),'누락',sum(x is None for _,x in Z),'완성',len(w),'/ 10'); print('들킨 비율',round(st.mean(w),3),(round(B[100],2),round(B[3900],2)),{k:round(x,2) for k,x in m.items()}); print('DONE',round((time.time()-t0)/60,1),'분')
 if __name__=='__main__': main()
