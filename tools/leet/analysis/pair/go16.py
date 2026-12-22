@@ -51,7 +51,7 @@ def work(d,src,first):
         t,_=apply(t,[{'old':p.get('sentence',''),'new':p.get('fixed') or p.get('sentence','')} for p in P])
     (H/'psg'/f'{d}_G.txt').write_text(t); return d,n(t0),'→',n(t),'통과' if not log[-1] else '남은 문제',log
 def main():
-    t0=time.time(); D=sorted(int(p.stem[:3]) for p in (C/'pair15/psg').glob('*_E.txt')); err=0; T={d:(C/f'pair15/psg/{d}_E.txt').read_text() for d in D}
+    t0=time.time(); D=sorted(int(p.stem[:3]) for p in (C/'pair15/psg').glob('*_E.txt') if len(glob.glob(str(C/f'pair15/duel/{p.stem[:3]}_E__*.json')))>=8); err=0; T={d:(C/f'pair15/psg/{d}_E.txt').read_text() for d in D}
     with ThreadPoolExecutor(8) as e:
         for d,f in [(d,e.submit(work,d,q.SRC(d),T[d])) for d in D]:
             try: print(*f.result(),flush=True)
