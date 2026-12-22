@@ -180,7 +180,10 @@ def make(source: str, field: str, model: str, work: Path) -> tuple[int, str, str
     """(exit 코드, 지문, 한 줄 기록)"""
     work.mkdir(parents=True, exist_ok=True)  # 호출을 쓴 뒤 저장에 실패하지 않게 먼저 만든다
     shared = "[원문]\n" + source[:90000]
-    base = source if is_korean(source) else text_call(work / "translation.txt", "tr", 3500, TRANSLATE, model, shared=shared, effort="low")
+    short = len(source) < 15000  # 발췌본은 옮길 글이 짧아 고정 하한에 걸린다
+    low = min(3500, int(len(source) * 0.25)) if short else 3500
+    ask = TRANSLATE + ("\n원문이 짧으므로 위 분량에 맞추어 늘리지 말고, 논증에 쓰이는 대목을 빠짐없이 옮긴다." if short else "")
+    base = source if is_korean(source) else text_call(work / "translation.txt", "tr", low, ask, model, shared=shared, effort="low")
     p = draft_prompt(base, field)
     one = lambda i: text_call(work / f"draft{i}.txt", "passage", 1100, p, model, effort="medium")  # noqa: E731
     texts = [one(0)]  # 첫 초고가 저장한 캐시를 나머지가 읽는다

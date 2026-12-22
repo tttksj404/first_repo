@@ -468,3 +468,22 @@ def test_passage_v11_make_creates_work_dir_before_calls(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         v.make("English source text. " * 500, "law", "m", work)
     assert work.is_dir()
+
+
+def test_passage_v11_short_foreign_source_lowers_translation_floor(tmp_path, monkeypatch):
+    import leet_passage_v11 as v
+
+    seen = {}
+
+    def fake(path, tag, low, prompt, model, **kw):
+        if tag == "tr":
+            seen[len(seen)] = (low, "원문이 짧으므로" in prompt)
+        raise v.v10.CallError("stop")
+
+    monkeypatch.setattr(v, "text_call", fake)
+    for n in (9000, 40000):
+        try:
+            v.make("a " * (n // 2), "law", "m", tmp_path / str(n))
+        except v.v10.CallError:
+            pass
+    assert seen == {0: (2250, True), 1: (3500, False)}
