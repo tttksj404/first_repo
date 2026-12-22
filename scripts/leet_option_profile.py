@@ -78,15 +78,18 @@ def render_set(path: Path) -> str:
 LITE_CWD = Path.home() / ".cache/leet_lite"
 
 
-def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False) -> str:
-    """lite=True는 판정·코딩용이다. 도구, 설정(CLAUDE.md·훅), 스킬을 빼서 호출당 고정 입력을 약 4.6만 토큰 줄인다."""
+def run_coder(prompt: str, model: str, lite: bool = False, tools: bool = False, shared: str = "") -> str:
+    """lite=True는 판정·코딩용이다. 도구, 설정(CLAUDE.md·훅), 스킬을 빼서 호출당 고정 입력을 약 4.6만 토큰 줄인다.
+    shared는 여러 호출이 함께 쓰는 긴 글(원문)이다. 시스템 자리에 넣어야 지시문이 달라도 캐시를 함께 읽는다(lite 전용)."""
+    if shared and not lite:
+        raise ValueError("shared는 lite=True에서만 쓴다")
     cmd = [str(Path.home() / ".local/bin/claude"), "-p", "--no-session-persistence", "--strict-mcp-config", "--model", model,
            "--max-budget-usd", os.environ.get("LEET_PROFILE_MAX_BUDGET_USD", "2.0")]
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     cwd = None
     if lite:
         cmd += ["--tools", "", "--setting-sources", "", "--disable-slash-commands",
-                "--system-prompt", "너는 LEET 언어이해 전문가다. 요청한 형식으로만 답한다."]
+                "--system-prompt", "너는 LEET 언어이해 전문가다. 요청한 형식으로만 답한다." + (f"\n\n{shared}" if shared else "")]
         LITE_CWD.mkdir(parents=True, exist_ok=True)
         cwd = LITE_CWD
     elif not tools:

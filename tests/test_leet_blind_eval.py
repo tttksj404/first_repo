@@ -382,3 +382,19 @@ def test_passage_make_edits_and_gates(tmp_path, monkeypatch):
     assert pm.main(arg) == 0 and (tmp_path / "o.txt").read_text(encoding="utf-8") == "수정본.\n"
     monkeypatch.setattr(pm, "score", lambda *a: 59.9)
     assert pm.main(arg) == 3
+
+
+def test_run_coder_shared_goes_to_system_slot(monkeypatch):
+    import pytest
+    import leet_option_profile as lop
+    seen = {}
+
+    def fake(cmd, **kw):
+        seen.update(cmd=cmd, input=kw["input"])
+        return type("R", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
+
+    monkeypatch.setattr(lop.subprocess, "run", fake)
+    assert lop.run_coder("작업", "m", lite=True, shared="[원문] 가나다") == "ok"
+    assert seen["cmd"][seen["cmd"].index("--system-prompt") + 1].endswith("[원문] 가나다") and seen["input"] == "작업"
+    with pytest.raises(ValueError):
+        lop.run_coder("작업", "m", shared="원문")
