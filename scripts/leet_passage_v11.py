@@ -128,7 +128,7 @@ def draft_prompt(base: str, field: str) -> str:
 [원문]
 {base[:90000]}
 
-먼저 '지문 문단 n ← 원문 위치' 대응표를 짧게 적고, 이어서 완성된 지문만 <passage>와 </passage> 사이에 적는다. 지문은 공백 제외 1,300~1,450자다.{EXCERPT}"""
+먼저 '지문 문단 n ← 원문 위치' 대응표를 짧게 적고, 이어서 완성된 지문만 <passage>와 </passage> 사이에 적는다. 지문은 공백 제외 1,350~1,500자다.{EXCERPT}"""
 
 
 def apply_edits(text: str, edits: list[dict]) -> tuple[str, int]:
