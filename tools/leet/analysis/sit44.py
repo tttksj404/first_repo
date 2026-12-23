@@ -1,5 +1,5 @@
 """sit44: 한 상황 보기를 새로 쓰고 고른 비율을 돌려주며 고친다. 비교는 2027년 세트 전부와."""
-import sys; A44=sys.argv[1:]; sys.argv=['x','../pair32/psg','p32']
+import sys; A44=sys.argv[1:]; sys.argv=(['x']+__import__('os').environ.get('PSGT','../pair32/psg p32').split())
 import climb40 as C4; from climb40 import *
 import kill25 as K25
 one_=lambda b:len(set(re.findall(r'(?:^|\s|\n)([ㄱ-ㅁ])\s*[.．]',b or '')))<2 and len(set(re.findall(r'\b([A-F가-하]국|[A-E](?=[는은이가의를와과 ,:)\]])|\((?:가|나|다|라)\)|사례\s*\d)',b or '')))<2
