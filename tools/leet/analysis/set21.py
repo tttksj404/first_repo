@@ -12,7 +12,7 @@ def subj(k):
         x=lab.extract_obj(lab.run_coder('아래 글의 제재를 하나 고른다. JSON만 낸다: {"sub":"L 법 | P 철학·윤리 | H 역사 | S 정치·사회 | E 경제 | N 과학 | T 기술 | A 예술·비평 가운데 글자 하나"}\n\n'+TXT[k],'claude-sonnet-5-6',lite=True,effort='low')); f.write_text(json.dumps(dict(sub=x['sub'].strip()[0])))
     return json.load(open(f))['sub']
 if __name__=='__main__':
-    t0=time.time(); g.H=H/'duel9'; lab.REALT.update(RT); TXT={p.stem:p.read_text().strip() for p in sorted(DIR.glob('*.txt')) if not only or p.stem in only}
+    t0=time.time(); g.H=H/'duel9'; lab.REALT.update(RT); TXT={p.stem:re.sub('[㉠-㉭ⓐ-ⓔ]','',p.read_text()).strip() for p in sorted(DIR.glob('*.txt')) if not only or p.stem in only}
     with ThreadPoolExecutor(10) as e: SUB=dict(zip(TXT,e.map(subj,TXT))); K=[n for n,a in e.map(prep,TXT) if a]
     print('지문',len(K),SUB,flush=True)
     with ThreadPoolExecutor(9) as e: R={a:x for a,x in zip([(k,c) for k in K for c in range(8)],e.map(cand,[(k,c) for k in K for c in range(8)])) if x}
