@@ -430,6 +430,10 @@ def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
 
     def fake(prompt, model, lite=False, shared="", once=False, effort=""):
         calls.append((prompt, shared))
+        if "글의 겉모양만" in prompt:  # 글 통계 맞추기는 지문을 그대로 돌려준다
+            return "<passage>" + prompt.split("[지문]\n")[1].split("\n\n고친 지문만")[0] + "</passage>"
+        if '{"issues"' in prompt:
+            return json.dumps({"issues": [{"issue": f"쟁점{i}"} for i in range(3)]})
         if "[번역 작업]" in prompt:
             return "<tr>" + "옮긴 문장이다. " * 700 + "</tr>"
         if "발췌와 연결" in prompt:
@@ -448,6 +452,10 @@ def test_passage_v11_falls_back_and_reviews(tmp_path, monkeypatch):
     assert "1번 문장" in (tmp_path / "o.txt").read_text(encoding="utf-8")
     assert any("옮긴 문장이다" in p for p, _ in calls if "발췌와 연결" in p)
     assert all("English source" in s for p, s in calls if '"problems"' in p)
+    assert sum("글의 겉모양만" in p for p, _ in calls) == 1 and not any('{"issues"' in p for p, _ in calls)
+    monkeypatch.setattr(v.v10, "score", lambda n, *a: 85 if n.startswith("b_") else 83)  # 첫 초고 셋이 모두 떨어지면 쟁점을 바꿔 다시 쓴다
+    assert v.main(arg) == 0
+    assert any("쟁점1" in p for p, _ in calls if "발췌와 연결" in p)
     monkeypatch.setattr(v.v10, "score", lambda *a: 83)
     assert v.main(arg) == 3
 

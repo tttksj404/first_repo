@@ -2,7 +2,9 @@
 """실제 논문 1편으로 언어이해 지문 1편을 만든다(v11 후보, pair15~17에서 시험한 절차).
 
 외국어 논문이면 한국어 학술문으로 번역 → 논문 문장을 살린 초고 3편 → 단독 판정으로 순위 → 설명 없이 쓴 개념과 뒤바뀐 순서만 수정
-→ 원문과 모순되는지 검사 → 출제위원 검토 → 저장. 떨어지면 다음 순위 초고로 한 번 더 한다. 중간 결과는 --work에 남아 이어서 한다.
+→ 원문과 모순되는지 검사 → 출제위원 검토. 떨어지면 다음 순위 초고로, 그래도 안 되면 같은 논문에서 쟁점을 바꿔 초고 3편을 다시 쓴다(pair25).
+마지막에 기출 한 편의 글 통계(문단 길이, 문장 길이, 연결어 횟수)를 무작위로 짝지어 겉모양을 맞추고 원문 대조와 검토를 다시 한다(pair28).
+중간 결과는 --work에 남아 이어서 한다.
 
 exit 0 통과 / 1 검사 미통과(원문 교체) / 2 입력·호출 오류 / 3 초고가 모두 84점 미만(원문 교체)
 """
@@ -11,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -147,6 +150,27 @@ def review(path: Path, text: str, model: str) -> dict:
     return json_call(path, REVIEW + text, model, ok, once=True)
 
 
+ISSUES = '''위 원문에서 LEET 언어이해 지문 한 편씩의 중심이 될 쟁점을 서로 다르게 셋 고른다. 아래 [앞 지문]이 다룬 쟁점은 피한다.
+좋은 쟁점의 조건: 둘 이상의 견해나 설명이 맞서거나 한 견해가 반론을 받아 고쳐지고, 그 차이가 어떤 전제나 조건에서 생기는지 원문에 드러난다. 배경지식 없이 개념 두세 개만 정의하면 따라갈 수 있다. 필자가 자기 주장을 내세우는 대목보다 여러 견해를 견주어 살피는 대목이 낫다. 원문에 근거가 1,500자 분량의 지문을 채울 만큼 있어야 한다.
+JSON만 낸다: {"issues":[{"issue":"한 문장","concepts":["개념"],"where":"원문의 어느 부분인지 한 문장"}]}
+
+[앞 지문]
+'''
+RESTYLE = '''아래 LEET 언어이해 지문의 내용, 논증 순서, 용어, 사례는 그대로 두고 글의 겉모양만 목표에 맞게 고친다. 새 정보를 넣거나 빼지 않는다. 도구를 쓰지 않는다.
+
+[목표]
+- 문단 수 %d개, 문단 길이(공백 제외 글자 수)는 차례로 대략 %s. 논의가 갈리는 자리에서 나누되 길이가 고르지 않아도 된다.
+- 문장 수 %d개 안팎, 문장 평균 %d자. 긴 문장은 나누고 짧은 문장은 잇는다. 길이는 들쭉날쭉하게 두어 가장 긴 문장은 %d자, 가장 짧은 문장은 %d자쯤 되게 한다.
+- '이다.'로 끝나는 문장은 %d개, 괄호는 %d개 안팎이다. 넘치면 서술어를 바꾸거나 괄호 안의 말을 본문에 풀거나 뺀다.
+- 표지어 횟수: %s. 많으면 다른 연결로 바꾸거나 없애고, 적으면 자연스러운 자리에만 쓴다.
+
+[지문]
+%s
+
+고친 지문만 <passage>와 </passage> 사이에 적는다.'''
+PROFILES = Path(__file__).resolve().with_name("leet_style_profiles.json")  # 2022~26 기출 27편의 숫자만 담았다(글은 없다)
+
+
 def passes(x: dict) -> bool:
     return sum(len(x[k]) for k in DEFECTS) <= MAX_DEFECTS and sum(float(x[k]) for k in ITEMS) >= MIN_ITEMS
 
@@ -176,6 +200,48 @@ def check(tag: str, text: str, shared: str, model: str, work: Path) -> tuple[str
     return text, False
 
 
+def settle(texts: list[str], prefix: str, shared: str, model: str, work: Path) -> tuple[int, str, str]:
+    """초고들을 채점해 관문을 넘은 것부터 다듬고 검사한다. (exit 코드, 지문, 한 줄 기록)"""
+    with ThreadPoolExecutor(DRAFTS) as ex:
+        scores = list(ex.map(lambda i: v10.score(f"{prefix}draft{i}", texts[i], model, work), range(len(texts))))
+    line = "초고 " + "/".join(f"{s:.0f}" for s in scores)
+    order = [i for i in sorted(range(len(texts)), key=lambda i: -scores[i]) if scores[i] >= GATE][:TRIES]
+    if not order:
+        return 3, "", f"{line} (모두 {GATE}점 미만)"
+    for i in order:
+        tag = f"{prefix}d{i}"
+        text, sound = check(tag, polish(tag, texts[i], shared, model, work), shared, model, work)
+        if not sound:
+            line += f" | {i + 1}번 원문 모순"
+            continue
+        x = review(work / f"{tag}_final.json", text, model)
+        line += f" | {i + 1}번 결함 {sum(len(x[k]) for k in DEFECTS)} 문항성 {sum(float(x[k]) for k in ITEMS):.0f}"
+        if passes(x):
+            return 0, text, line
+    return 1, "", line
+
+
+def write_drafts(prompts: list[str], prefix: str, model: str, work: Path) -> list[str]:
+    one = lambda i: text_call(work / f"{prefix}draft{i}.txt", "passage", 1100, prompts[i], model, effort="medium")  # noqa: E731
+    first = one(0)  # 첫 초고가 저장한 캐시를 나머지가 읽는다
+    with ThreadPoolExecutor(DRAFTS) as ex:
+        return [first, *ex.map(one, range(1, len(prompts)))]
+
+
+def restyle(text: str, shared: str, model: str, work: Path, seed: str) -> str:
+    """기출 한 편의 글 통계를 짝지어 맞춘다. 두 짝 모두 검사에서 떨어지면 빈 문자열."""
+    pairs = random.Random(seed).sample(json.loads(PROFILES.read_text(encoding="utf-8")), 2)
+    for j, p in enumerate(pairs):
+        r = size(text) / sum(p["paragraphs"])
+        ask = RESTYLE % (len(p["paragraphs"]), ", ".join(str(round(n * r)) for n in p["paragraphs"]), round(p["sentences"] * r), p["mean"],
+                         p["longest"], p["shortest"], round(p["ida"] * r), round(p["paren"] * r),
+                         ", ".join(f"'{w}' {n}번" for w, n in p["words"].items()), text)
+        new, sound = check(f"style{j}", text_call(work / f"style{j}.txt", "passage", 1100, ask, model, effort="medium"), shared, model, work)
+        if sound and passes(review(work / f"style{j}_final.json", new, model)):
+            return new
+    return ""
+
+
 def make(source: str, field: str, model: str, work: Path) -> tuple[int, str, str]:
     """(exit 코드, 지문, 한 줄 기록)"""
     work.mkdir(parents=True, exist_ok=True)  # 호출을 쓴 뒤 저장에 실패하지 않게 먼저 만든다
@@ -185,25 +251,19 @@ def make(source: str, field: str, model: str, work: Path) -> tuple[int, str, str
     ask = TRANSLATE + ("\n원문이 짧으므로 위 분량에 맞추어 늘리지 말고, 논증에 쓰이는 대목을 빠짐없이 옮긴다." if short else "")
     base = source if is_korean(source) else text_call(work / "translation.txt", "tr", low, ask, model, shared=shared, effort="low")
     p = draft_prompt(base, field)
-    one = lambda i: text_call(work / f"draft{i}.txt", "passage", 1100, p, model, effort="medium")  # noqa: E731
-    texts = [one(0)]  # 첫 초고가 저장한 캐시를 나머지가 읽는다
-    with ThreadPoolExecutor(DRAFTS) as ex:
-        texts += ex.map(one, range(1, DRAFTS))
-        scores = list(ex.map(lambda i: v10.score(f"draft{i}", texts[i], model, work), range(DRAFTS)))
-    line = "초고 " + "/".join(f"{s:.0f}" for s in scores)
-    order = [i for i in sorted(range(DRAFTS), key=lambda i: -scores[i]) if scores[i] >= GATE][:TRIES]
-    if not order:
-        return 3, "", f"{line} (모두 {GATE}점 미만)"
-    for i in order:
-        text, sound = check(f"d{i}", polish(f"d{i}", texts[i], shared, model, work), shared, model, work)
-        if not sound:
-            line += f" | {i + 1}번 원문 모순"
-            continue
-        x = review(work / f"d{i}_final.json", text, model)
-        line += f" | {i + 1}번 결함 {sum(len(x[k]) for k in DEFECTS)} 문항성 {sum(float(x[k]) for k in ITEMS):.0f}"
-        if passes(x):
-            return 0, text, line
-    return 1, "", line
+    texts = write_drafts([p] * DRAFTS, "", model, work)
+    code, text, line = settle(texts, "", shared, model, work)
+    if code:  # 같은 논문에서 쟁점을 바꿔 한 번 더 한다
+        x = json_call(work / "issues.json", ISSUES + texts[0], model, lambda z: len(z["issues"]) >= DRAFTS and all(i.get("issue") for i in z["issues"]),
+                      shared=shared, effort="medium")["issues"][:DRAFTS]
+        notes = [f"\n\n[이번 지문의 쟁점]\n{i['issue']} (개념: {', '.join(i.get('concepts') or [])}. 원문 위치: {i.get('where', '')})\n"
+                 "이 쟁점을 중심으로 필요한 대목만 고른다. 다른 쟁점은 끌어들이지 않는다." for i in x]
+        code, text, more = settle(write_drafts([p + n for n in notes], "b_", model, work), "b_", shared, model, work)
+        line += f" || 쟁점 바꿈 {more}"
+    if code:
+        return code, "", line
+    styled = restyle(text, shared, model, work, seed=source[:2000])
+    return (0, styled, line + " | 글 통계 맞춤") if styled else (1, "", line + " | 글 통계 맞춘 뒤 탈락")
 
 
 def main(argv=None) -> int:
