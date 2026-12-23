@@ -1,13 +1,16 @@
 import re,json,statistics as S
 from pathlib import Path
 H=Path(__file__).resolve().parent; C='①②③④⑤'; out=[]
+import collections
+VOC=collections.Counter(w for f in (H/'col').glob('*.txt') for l in f.read_text().split('\n') for w in re.findall('[가-힣]+',' '.join(l.split()[1:-1])))
 def join(L):
     s=''
     for l in L:
         l=l.strip()
         if not l: continue
-        # 줄 끝에서 잘린 낱말: 조판 줄바꿈이 어절 가운데 오면 붙이고, 아니면 띄운다(원문 PDF의 줄 끝 공백이 사라져 정확히 알 수 없어 통계에는 공백을 빼고 센다)
-        s+=(' ' if s else '')+l
+        x=re.search('([가-힣]+)$',s); y=re.match('([가-힣]+)',l); glue=False
+        if x and y: glue=bool(re.fullmatch('은|는|이|가|을|를|의|에|에게|에서|에서는|으로|로|와|과|도|만|까지|부터|보다|라는|이라는|이다|하는|하다|한다|하여|하고|된다|되는|되어|적|적인|적으로|에는|에도|들은|들이|들의|들을|들',y[1])) and len(x[1])>1 or VOC[x[1]+y[1]]>0 and VOC[x[1]+y[1]]>=min(VOC[x[1]],VOC[y[1]]) or (not VOC[x[1]] and not VOC[y[1]]) or (len(y[1])==1 and VOC[y[1]]<3)
+        s+=('' if glue or not s else ' ')+l
     return re.sub(r'\s+',' ',s)
 def mark(t):
     r=[]
