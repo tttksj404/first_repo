@@ -76,3 +76,7 @@ DOT Studio Bridge (`run_sequence.py`)를 통해 자동 실행. 결과: `quant_ru
 - 3모델 토론 요청 시 스코어링 함수로 대체 금지
 - Claude가 GPT/Gemini를 흉내내는 것 금지 — 반드시 실제 모델 호출
 - API key 방식 시도 금지 — CLI 도구 사용
+
+## LEET 작업
+
+LEET 지문·문항 생성을 이어받을 때는 `docs/leet/START_HERE.md`부터 읽는다. 목표, 사용자가 정한 원칙, 지금 상태, 바로 다음에 할 일이 있다. 기출과 논문 원문은 비공개 레포 `tttksj404/leet-workspace`에 있고 `~/.cache/leet_work`에 받아야 코드가 돌아간다.
