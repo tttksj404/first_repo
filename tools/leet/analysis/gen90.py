@@ -229,7 +229,7 @@ def pool(p, i):
     I = []
     for f in sorted((W/'w').glob(f'{p}_{i}_it*.json'))+sorted((W/'w').glob(f'{p}_{i}_vt*.json')):
         j = f.stem.split('_it')[-1] if '_it' in f.stem else 'v'+f.stem.split('_vt')[-1]
-        if j.startswith('x'): continue
+        if j[0] in 'xy': continue
         I += [(f'g90_{p}_{i}_c{j}_{n}', '', x['stem'], x.get('view') or '', [k.strip(o) for o in x['opts']], int(x['ans'])) for n, x in enumerate(json.loads(f.read_text())['items'], 1)]
     return I
 if c == 'pick':  # 문항을 낱개로 재서 좋은 것만 모아 세트를 짠다
@@ -266,6 +266,54 @@ if c == 'again':  # 고른 세트를 새로 뽑은 판정으로 다시 잰다(�
         out[a[0]] = dict(pick=a, first=o1, again=o2, fail_first=[x for x in v1 if not v1[x]], fail_again=[x for x in v2 if not v2[x]]); S = IS(*a)
         (W/f'out/{a[0]}.md').write_text(S['psg']+'\n\n'+''.join(f'{n}. {x["stem"]}\n'+(f'<보기>\n{x["view"]}\n' if x.get('view') else '')+'\n'.join(f'{"①②③④⑤"[m]} {t}' for m, t in enumerate(x['opts']))+f'\n(정답 {x["ans"]})\n\n' for n, x in enumerate(S['items'], 1)))
     (W/'gen90.json').write_text(json.dumps(out, ensure_ascii=False))
+NITEM = '''너는 LEET 언어이해 출제위원이다. 아래 지문에 딸린 문항 하나를 쓴다. 도구를 쓰지 않는다.
+[실제 기출의 선지는 이렇게 만들어진다] 2027학년도 기출 30문항의 선지 150개를 지문과 맞대어 분류한 결과다.
+- 참인 선지 열 가운데 여덟은 지문에 그대로 적혀 있지 않다. 넷은 지문의 문장 둘에서 따라 나오지만 지문이 적지 않은 귀결이고, 넷은 지문의 일반 진술을 구체적인 경우에 댄 것이다. 지문의 한 대목을 낱말만 바꿔 옮긴 것은 열에 하나다.
+- 거짓인 선지도 열 가운데 여섯은 그런 귀결이나 적용을 틀리게 한 것이다. 지문 문장을 옮기고 한 군데만 바꾼 것은 열에 둘이다.
+- 선지가 말하는 것은 절반 이상이 구체적인 사실·사건·행위다. 넷에 하나는 한 인물이나 입장의 판단이다. 입장과 입장 사이의 관계를 평하는 선지는 스물에 하나뿐이다.
+- 거짓이 되는 길은 열 가운데 넷이 방향이나 인과를 뒤집은 것, 둘이 정도·범위·조건을 바꾼 것, 하나 반이 지문에 없는 내용을 덧붙인 것, 하나 반이 주체를 바꾼 것이다.
+- 선지 하나를 가리는 데 지문 문장 둘이 필요한 경우가 셋 가운데 둘이다.
+- 길이는 공백을 빼고 평균 33자이고 한 문항 안에서 20자짜리와 50자짜리가 섞인다.
+[쓰는 법]
+- 선지마다 먼저 지문 문장 둘을 고른다. 그 둘에서 따라 나오지만 지문에 적히지 않은 귀결, 또는 지문의 일반 진술을 구체적인 경우에 댄 판단을 한 문장으로 적는다. 지문에 없는 문장이 되어야 하고, 지문만으로 참인지 거짓인지 가릴 수 있어야 한다.
+- 거짓인 선지는 그 귀결의 방향이나 인과를 뒤집거나, 정도·범위·조건을 바꿔 만든다. 그 자체로는 그럴듯해야 한다.
+- 입장들을 견주어 '통한다', '부합한다', '다르다', '공통점이다'라고 평하는 선지는 쓰지 않는다. 지문 문장을 낱말만 바꿔 옮긴 선지는 다섯 가운데 하나까지만.
+- 처음부터 짧게 쓴다. 까닭을 덧붙이지 않는다. 다섯 선지의 주어와 어미를 같게 찍어 내지 않는다.
+- 답은 하나다. src에 선지마다 기댄 지문 문장의 첫 10자를 적는다. trap에 거짓인 선지마다 어떤 오독을 한 사람이 참으로 보는지 적는다(참이면 빈 문자열).
+[이번 문항] %s
+JSON만: {"items":[{"stem":"발문","view":"<보기> 본문 또는 빈 문자열","opts":["선지 다섯"],"ans":정답 번호(1~5),"src":["다섯"],"trap":["다섯"]}]}
+
+'''
+SLOT = {'a': ['발문은 \'윗글에서 추론한 내용으로 가장 적절한 것은?\'. <보기> 없음. 여러 문단에 걸쳐 묻는다.', '발문은 \'윗글에서 추론한 내용으로 적절하지 않은 것은?\'. <보기> 없음. 여러 문단에 걸쳐 묻는다.', '발문은 \'윗글에 대한 이해로 적절하지 않은 것은?\'. <보기> 없음. 여러 문단에 걸쳐 묻는다.', '발문은 \'윗글의 내용과 일치하는 것은?\'. <보기> 없음. 여러 문단에 걸쳐 묻는다.'],
+        'b': ['[표지]의 밑줄 친 대상 하나를 묻는다. 발문은 \'㉠에 대한 설명으로 가장 적절한 것은?\' 꼴. <보기> 없음.', '[표지]의 밑줄 친 대상 하나를 묻는다. 발문은 \'㉠에 대한 이해로 적절하지 않은 것은?\' 꼴. <보기> 없음.', '[표지]의 밑줄 친 대상 둘을 함께 묻는다. 발문은 \'㉠과 ㉡에 대한 설명으로 가장 적절한 것은?\' 꼴. <보기> 없음.'],
+        'c': ['<보기> 문항. 지문에 나오지 않는 구체적인 상황을 새로 지어 <보기>에 적는다(가상의 나라 A국·B국에서 벌어진 일, 또는 갑·을·병 세 사람의 처지. 실재 인물과 사건은 쓰지 않는다). <보기>에는 지문의 용어를 쓰지 않고 일어난 일만 150~300자로 적는다. 선지는 지문의 입장이나 구분을 그 상황의 요소에 댄 판단이다. 발문은 \'윗글을 바탕으로 <보기>의 상황을 평가할 때 적절하지 않은 것은?\' 꼴.',
+              '<보기> 문항. [떼어 둔 재료]의 사실을 150~300자로 건조하게 적는다(평가나 해석은 넣지 않는다). 선지는 지문의 입장이나 구분을 <보기>의 요소에 댄 판단이다. 발문은 \'윗글을 바탕으로 <보기>를 이해한 것으로 가장 적절한 것은?\' 꼴.',
+              '<보기> 문항. 지문에 나오지 않는 구체적인 상황을 새로 지어 <보기>에 적는다(A, B, C 세 경우를 한 줄씩). 선지는 지문의 입장이나 구분으로 A, B, C를 가른 판단이다. 발문은 \'윗글을 바탕으로 <보기>를 설명할 때 적절하지 않은 것은?\' 꼴.']}
+def nitems(a):
+    p, i, j = a; kd, m, n = j[0], j[1], int(j[2:])
+    return a, bool(k.ask(W/f'w/{p}_{i}_nt{j}.json', NITEM % SLOT[kd][(n-1) % len(SLOT[kd])]+ctx(p, i), lambda y: len(y['items']) == 1 and len(y['items'][0]['opts']) == 5 and 1 <= int(y['items'][0]['ans']) <= 5 and (kd != 'c' or y['items'][0]['view']), 'high', DM if m == 'd' else WM))
+def pool2(p, i):
+    psg = (W/f'psg/{p}_{i}.txt').read_text(); I = [(it[0], psg)+it[2:] for it in pool(p, i)]
+    for f in sorted((W/'w').glob(f'{p}_{i}_nt*.json')): x = json.loads(f.read_text())['items'][0]; I.append((f'g90_{p}_{i}_n{f.stem.split("_nt")[1]}_1', psg, x['stem'], x.get('view') or '', [k.strip(o) for o in x['opts']], int(x['ans'])))
+    return I
+if c == 'nitem':  # 문항을 낱개로 만든다. gen90.py nitem 후보수
+    NN = int(ARGV[2]) if len(ARGV) > 2 else 4; T = {p: passers(p, True)[0][1] for p in PAPERS}
+    print('쓰기 실패', [a for a, y in b.run(nitems, [(p, T[p], kd+m+str(n)) for p in PAPERS for kd in 'abc' for m in 'dw' for n in range(1, NN+1)]) if not y])
+if c == 'pick2':  # 낱개 깔때기: 꼴 → 답이 하나 → 지문 없이 → 세트
+    T = {p: passers(p, True)[0][1] for p in PAPERS}; PO = {p: pool2(p, T[p]) for p in PAPERS}; b.run(one, [(it, r) for p in PO for it in PO[p] for r in range(2)])
+    sty = lambda it: (lambda v: st.mean(v) if v else 0)([float(y['p']) for y in (g.ld(g.G/f'{it[0]}_i1_{r}.json') for r in range(2)) if y])
+    new = [sty(it) for p in PO for it in PO[p] if '_n' in it[0][8:]]; print('새로 만든 낱개 문항', len(new), '꼴 평균', round(st.mean(new), 1) if new else None, '66 이상', sum(x >= 66 for x in new))
+    for kd in ('확인', '밑줄', '<보기>'): v = [sty(it) for p in PO for it in PO[p] if '_n' in it[0][8:] and kind(it) == kd]; print('  ', kd, len(v), '평균', round(st.mean(v), 1) if v else None, '최고', max(v) if v else None)
+    for p in PAPERS:
+        R = {kd: sorted([it for it in PO[p] if kind(it) == kd], key=lambda it: -sty(it))[:8] for kd in ('확인', '밑줄', '<보기>')}
+        b.run(g.do, [(('cj', it, r), '') for kd in R for it in R[kd] for r in range(2)]); b.run(bl1, [(it, r) for kd in R for it in R[kd] for r in range(3)])
+        def closed(it): V = [k.verdict(it, y['v']) if y else 0 for y in (g.ld(g.G/f'{it[0]}_cj{r}.json') for r in range(2))]; return bool(V[0]) and V[0] == V[1] == it[5]
+        hit = lambda it: sum(g.num(y['a']) == it[5] for y in (g.ld(g.G/f'{it[0]}_b1_{r}.json') for r in range(3)) if y)
+        for kd in R: R[kd] = sorted([it for it in R[kd] if closed(it)], key=lambda it: (hit(it) == 3, -sty(it))); print(p, kd, '답이 하나인 것', len(R[kd]), [(round(sty(it)), hit(it), round(st.mean(len(sq(o)) for o in it[4])), it[0].split('_', 3)[3]) for it in R[kd]])
+        for r in range(3):
+            if all(len(R[kd]) > r for kd in R): (W/f'w/{p}_{T[p]}_ity{r+1}.json').write_text(json.dumps(dict(items=[dict(stem=R[kd][r][2], view=R[kd][r][3], opts=R[kd][r][4], ans=R[kd][r][5], src=R[kd][r][0]) for kd in ('확인', '밑줄', '<보기>')]), ensure_ascii=False))
+    J = [(p, T[p], f'y{r}') for p in PAPERS for r in (1, 2, 3) if (W/f'w/{p}_{T[p]}_ity{r}.json').exists()]; b.run(g.do, [u for a in J for u in g.units(IS(*a), score=False)])
+    for a in J: o = evi(*a); v = g.verdict(o, TH); print(a, '통과' if allpass(v) else '떨어진 관문 '+str([x for x in v if not v[x]]), f'| 닫힘 {o["closed"]} 지문주고 {o["wp"]} 없이 {o["wb"]} 헷갈림 {o["wdis"]} 꼴 {o["isty"]} 선지 {o["olen"]}±{o["olsd"]}')
 if c in ('confirm', 'report'):
     out = {}
     for p in PAPERS:
