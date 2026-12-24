@@ -22,6 +22,9 @@ import leet_source_audit as audit  # noqa: E402
 from leet_option_profile import LITE_CWD, extract_obj, run_coder  # noqa: E402
 
 SKILL = Path.home() / ".claude/commands/generate-leet.md"
+_REPO_SKILL = Path(__file__).resolve().parents[1] / "tools/leet/claude_commands/generate-leet.md"
+if _REPO_SKILL.exists() and not (SKILL.exists() and "3. **발췌·변형 연산표**" in SKILL.read_text(encoding="utf-8")):
+    SKILL = _REPO_SKILL  # 받은 컴퓨터의 스킬 파일이 옛 판이면 레포 사본을 쓴다
 REF = Path.home() / ".claude/skills/leet-verbal-generate/references/official_2027"
 EXEMPLAR = {"law": "V1-3_law.md", "society": "V4-6_society.md", "humanities": "V13-15_humanities.md",
             "science": "V10-12_science.md", "art": "V22-24_art.md"}

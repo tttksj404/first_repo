@@ -15,10 +15,15 @@ FILES=(
   tools/leet docs/leet
 )
 # 이 맥의 스킬·검증기 최신본을 레포 사본으로 가져온다
-cp "$HOME/.claude/commands/generate-leet.md" "$REPO/tools/leet/claude_commands/generate-leet.md"
-cp "$HOME/Library/Mobile Documents/com~apple~CloudDocs/leet_validate.py" "$REPO/tools/leet/leet_validate.py"
+# 이 컴퓨터 것이 레포 사본보다 새것일 때만 가져온다(받은 컴퓨터의 옛 판이 최신본을 덮지 않게)
+newer() { if [ "$1" -nt "$2" ]; then cp "$1" "$2"; fi; }
+newer "$HOME/.claude/commands/generate-leet.md" "$REPO/tools/leet/claude_commands/generate-leet.md"
+newer "$HOME/Library/Mobile Documents/com~apple~CloudDocs/leet_validate.py" "$REPO/tools/leet/leet_validate.py"
 
 git -C "$REPO" fetch -q origin main
+# 다른 컴퓨터가 올린 것을 먼저 받는다. 받지 않고 올리면 아래 rsync --delete가 그쪽 작업을 지운다.
+NEW="$(git -C "$REPO" rev-parse origin/main)"; BASEF="$(git -C "$REPO" rev-parse --absolute-git-dir)/leet_sync_base"
+if [ -f "$BASEF" ]; then "$REPO/tools/leet/sync_pull.sh" "$REPO" "$(cat "$BASEF")" "$NEW" "${FILES[@]}"; fi
 if [ ! -d "$WT/.git" ] && [ ! -f "$WT/.git" ]; then
   git -C "$REPO" worktree add -q -B leet-sync "$WT" origin/main
 else
@@ -29,12 +34,13 @@ for f in "${FILES[@]}"; do
   if [ -d "$REPO/$f" ]; then rsync -a --delete "$REPO/$f/" "$WT/$f/"; else cp "$REPO/$f" "$WT/$f"; fi
 done
 cd "$WT"
-python3 -m pytest -q tests/test_leet_blind_eval.py tests/test_leet_official_textify.py >"$WT/.leet_sync_pytest.log" 2>&1 \
+"${LEET_PY:-python3}" -m pytest -q tests/test_leet_blind_eval.py tests/test_leet_official_textify.py >"$WT/.leet_sync_pytest.log" 2>&1 \
   || { echo "sync: 워크트리 테스트 실패, 푸시 중단 ("$WT/.leet_sync_pytest.log")"; exit 1; }
 git add -- "${FILES[@]}"
-if git diff --cached --quiet; then echo "sync: 변경 없음"; exit 0; fi
+if git diff --cached --quiet; then echo "$NEW" > "$BASEF"; echo "sync: 변경 없음"; exit 0; fi
 git commit -q -m "$MSG
 
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+Co-Authored-By: ${LEET_COAUTHOR:-Claude Opus 5.6} <noreply@anthropic.com>"
 git push -q origin HEAD:main
+git rev-parse HEAD > "$BASEF"
 echo "sync: pushed $(git rev-parse --short HEAD) → origin/main"
