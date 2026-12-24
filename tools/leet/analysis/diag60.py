@@ -45,7 +45,7 @@ def mk(s):
     def hq(j):
         try: return lab.extract_obj(lab.run_coder(KL.D.OUTP%T,'claude-haiku-5-5',lite=True,effort='low',once=True))['p']
         except Exception: return None
-    with ThreadPoolExecutor(9) as e: a=[e.submit(hq,j) for j in range(6)]; v=[e.submit(h.solve,f'{n}_H',T,M,j,ef='medium') for j in range(3)]; W=[z.result() for z in a if z.result()]; S=[z.result() for z in v]
+    with ThreadPoolExecutor(9) as e: a=[e.submit(hq,j) for j in range(6)]; v=[e.submit(h.solve,f'{n}_H',T,M,j,ef='medium') for j in range(3)]; W=[z.result() for z in a if z.result() and [len(c) for c in z.result()]==[5]*3]; S=[z.result() for z in v]
     D=[round(st.mean(num(w[i][A[i]-1]) for w in W)) for i in range(3)]; ok=sum(bool(z) and z['answers']==A for z in S); return n,T,D,ok,A,[z and z['answers'] for z in S]
 bt=lambda G:round(float(B46.bt([('u',o,h_) for _,o,h_,_ in G],BT)['u']),2)
 def pl(n,T,z): return play([(f'{n}_D',T,R7(o),K25.RT[R7(o)],z,'') for o in SEL+CON])
