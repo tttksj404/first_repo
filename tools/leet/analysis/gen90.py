@@ -11,15 +11,17 @@ import gate90 as g
 import base82 as b
 import check89 as k
 W = b.R/'gen90'; [(W/d).mkdir(parents=True, exist_ok=True) for d in ('w', 'psg', 'out')]; S9 = b.R/'study89'; sq = b.sq; z = lambda t: len(sq(g.clean(t)))
-PAPERS = {'def': 'FI001992173', 'gov': 'FI002282365', 'lef': 'FI002088647'}; DM = 'claude-fable-5-2'; WM = 'claude-opus-5-5'; TH = g.TH(); NPS, NIT, TOP = 4, 3, 2
+import os
+SETS = {'orig': {'def': 'FI001992173', 'gov': 'FI002282365', 'lef': 'FI002088647'}, 'new': {'har': 'h31', 'pop': 'h67', 'his': 'h59'}}  # new: 기출에 쓰인 적 없는 논문(실제 기출 지문과 다섯 글자 묶음 겹침 0.05~0.07)
+PAPERS = SETS[os.environ.get('LEET_SET', 'orig')]; DM = 'claude-fable-5-2'; WM = 'claude-opus-5-5'; TH = g.TH(); NPS, NIT, TOP = 4, 3, 2
 _c = {t.targets[0].id: ast.literal_eval(t.value) for t in ast.parse((g.HERE/'make89.py').read_text()).body if isinstance(t, ast.Assign) and getattr(t.targets[0], 'id', '') in ('HEAD', 'EDIT')}
 HEAD, EDIT = _c['HEAD'], _c['EDIT']
 def full(p):
-    s = (b.R/f'orig52/full/{PAPERS[p]}.txt').read_text(errors='ignore'); i = [m.start() for m in re.finditer(r'참\s*고\s*문\s*헌|<\s*국문\s*초록|\[국문초록|ABSTRACT|Abstract', s) if m.start() > len(s)*.6]
+    s = (b.R/(f'gn2/src/{PAPERS[p]}.md' if PAPERS[p].startswith('h') else f'orig52/full/{PAPERS[p]}.txt')).read_text(errors='ignore'); i = [m.start() for m in re.finditer(r'참\s*고\s*문\s*헌|<\s*국문\s*초록|\[국문초록|ABSTRACT|Abstract', s) if m.start() > len(s)*.6]
     return re.sub(r'[ \t]+', ' ', s[:i[0]] if i else s)
 def sect(f, a, e): t = (S9/f).read_text(); i = t.index('\n'+a); return t[i:t.index('\n'+e, i+1)].strip()
 P1, P2 = 'P1_pairs.md', 'P2_pairs.md'; ROM = (P1, '# 2. R2019', '# 3. R2020'); GRAM = (P1, '# 3. R2020', '# 4. R2021'); EQ = (P1, '# 4. R2021', '# 5. 네 세트'); KEN = (P2, '## 3. R2027', '## 4. 세 세트')
-EX = {'def': [GRAM, ROM], 'gov': [ROM, KEN], 'lef': [EQ, GRAM]}; MEX = {'def': ['gram', 'eq'], 'gov': ['rom', 'ken'], 'lef': ['eq', 'gram']}  # 본보기는 다른 세트 것만 쓴다
+EX = {'def': [GRAM, ROM], 'gov': [ROM, KEN], 'lef': [EQ, GRAM], 'har': [GRAM, EQ], 'pop': [ROM, KEN], 'his': [EQ, ROM]}; MEX = {'def': ['gram', 'eq'], 'gov': ['rom', 'ken'], 'lef': ['eq', 'gram'], 'har': ['gram', 'eq'], 'pop': ['rom', 'ken'], 'his': ['eq', 'rom']}  # 본보기는 다른 세트 것만 쓴다
 RULES = '''[출제위원이 논문으로 하는 일] 원본 논문과 실제 기출 열한 세트를 문장 단위로 견주어 확인한 것이다.
 1. 뼈대: 논문 전체를 줄이지 않는다. 견줄 수 있는 입장·단계·사례가 둘에서 넷 있는 한 장이나 한 절을 뼈대로 삼고 다른 곳에서는 필요한 문장만 가져온다. 선행연구, 저자의 제안, 저자의 재비판, 같은 입장을 받치는 겹치는 사례, 학설이 갈리는 대목, 민감한 세부는 버린다. 입장마다 사례는 하나만 남긴다.
 2. 표: 견줄 대상 둘에서 넷과 견줄 항목 둘에서 넷을 정한다. 대상마다 같은 항목이 채워져야 비교 문항이 나온다. 비교를 흐리는 사실은 논문에 있어도 뺀다.

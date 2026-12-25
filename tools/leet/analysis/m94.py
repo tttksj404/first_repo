@@ -53,6 +53,7 @@ REAL = dict(def_='R2017_33-35', gov='R2026_28-30', lef='R2021_13-15')
 def near(p, it):
     """같은 논문에서 나온 실제 기출 선지와 겹치는 정도(가장 긴 공통 부분 / 선지 길이)의 최댓값. 기출을 베끼지 않았는지 본다."""
     from difflib import SequenceMatcher as SM
+    if p not in ('def', 'gov', 'lef'): return 0
     R = [sq(ch) for i in b.L[REAL['def_' if p == 'def' else p]]['items'] for ch in i['ch']]; m = 0
     for o in it[4]:
         o = sq(o)
