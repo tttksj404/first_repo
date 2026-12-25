@@ -150,8 +150,8 @@ oki = lambda y: len(y['items']) == 3 and all(len(i['opts']) == 5 and 1 <= int(i[
 def ctx(p, i): D = json.loads((W/f'w/{p}_{i.rstrip("f")}_design.json').read_text()); return '[지문]\n'+(W/f'psg/{p}_{i}.txt').read_text()+'\n\n[표지]\n'+json.dumps(D.get('marks', []), ensure_ascii=False)+'\n\n[선지로 돌릴 판단]\n'+json.dumps(D['moved'], ensure_ascii=False)+'\n\n[떼어 둔 재료]\n'+json.dumps(D['held'], ensure_ascii=False)
 def items(a): p, i, j = a; return a, bool(k.ask(W/f'w/{p}_{i}_it{j}.json', ITEM+ctx(p, i), oki, 'high', DM))
 def IS(p, i, j):
-    y = json.loads((W/f'w/{p}_{i}_it{j}.json').read_text())['items']
-    return dict(name=f'g90_{p}_{i}_c{j}', psg=(W/f'psg/{p}_{i}.txt').read_text(), items=[dict(stem=x['stem'], view=x.get('view') or '', opts=[k.strip(o) for o in x['opts']], ans=int(x['ans'])) for x in y])
+    Y = json.loads((W/f'w/{p}_{i}_it{j}.json').read_text()); y = Y['items']  # 세트 파일에 psg가 있으면(쓰지 않는 표지를 지운 지문) 그것을 쓴다
+    return dict(name=f'g90_{p}_{i}_c{j}', psg=Y.get('psg') or (W/f'psg/{p}_{i}.txt').read_text(), items=[dict(stem=x['stem'], view=x.get('view') or '', opts=[k.strip(o) for o in x['opts']], ans=int(x['ans'])) for x in y])
 def evi(p, i, j, tag=''): o = g.ev(IS(p, i, j), tag); o['ps'] = pscore(p, i) if not tag else o['ps']; o['fact'] = 0; return o
 def diag(o, v):
     L = []
