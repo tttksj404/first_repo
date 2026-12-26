@@ -39,10 +39,24 @@ isb = lambda name: '_nmb' in name
 def ip(a):
     name, psg, it, r = a; it = trim1(it) if isb(name) else it  # 밑줄 문항은 그 문항이 쓰는 표지만 남긴 지문으로 본다
     return name, k.ask(D/f'{"iq" if isb(name) else "ip"}_{name}_{r}.json', IP+mark(norm(it[1] if isb(name) else psg))+'\n\n[문항]\n'+k.sheet3([it]), lambda y: 0 <= float(y['p']) <= 100)
+PUNC = ('아래 글은 시험지에서 옮긴 것이다. 옮기다 생긴 흔적만 고친다: 짝이 맞지 않는 괄호·낫표·따옴표, 빠진 마침표, 잘못 붙거나 끊긴 줄과 띄어쓰기, 첨자 표기의 흔들림. '
+        '글자(한글, 영문, 숫자, ㉠ 같은 기호)는 하나도 더하거나 빼거나 바꾸지 않는다. 줄 수는 그대로 둔다. 도구를 쓰지 않는다. JSON만: {"lines":["고친 줄", ...]}\n\n')
+let = lambda t: re.sub(r'[^0-9A-Za-z가-힣ㄱ-ㅎ㉠-㉭ⓐ-ⓩ一-龥]', '', t)
+def tidy(S):
+    """실제 세트와 우리 세트를 같은 손질에 통과시켜 옮김 흔적으로 가려내지 못하게 한다. 글자가 바뀌면 그 덩이는 손질하지 않은 채 둔다."""
+    f = D/f'tidy_{S["name"]}.json'
+    if f.exists(): return json.loads(f.read_text())
+    def part(n, L):
+        ok = lambda y: len(y['lines']) == len(L) and all(let(u) == let(v) for u, v in zip(y['lines'], L))
+        y = k.ask(D/f'tidyp_{S["name"]}_{n}.json', PUNC+json.dumps(L, ensure_ascii=False), ok, 'medium', 'claude-sonnet-5-6'); miss.append(n) if not y else None; return y['lines'] if y else L
+    miss = []; psg = '\n'.join(part('p', mark(norm(S['psg'])).split('\n'))); I = []
+    for n, x in enumerate(S['items']):
+        V = norm(x['view']).split('\n') if x.get('view') else []; q = part(n, [x['stem']]+V+[k.strip(o) for o in x['opts']]); I.append(dict(x, stem=q[0], view='\n'.join(q[1:1+len(V)]), opts=q[1+len(V):]))
+    out = dict(S, psg=psg, items=I, miss=miss); f.write_text(json.dumps(out, ensure_ascii=False)); return out
 HARDSET = ('R27s01', 'R27s03', 'R27s07', 'R27s08')  # 심판이 실제인데도 자주 만든 것으로 고르는 세 세트(05, 09, 10)를 뺀 어려운 판
 def trial(a):
     name, S, r = a; rnd = random.Random(f'{name}_{r}'); HARD = os.environ.get('BLIND_HARD'); R = rnd.sample([x for x in NOFIG(realfix()) if not HARD or x['name'] in HARDSET], 3); pos = rnd.randrange(4); L = R[:pos]+[S]+R[pos:]
-    JM = os.environ.get('BLIND_J'); y = k.ask(D/f'{name}_{"h" if HARD else "f"}{r}{"_"+JM.split("-")[1] if JM else ""}.json', Q+''.join(f'===== 세트 {n} =====\n{show(x)}\n' for n, x in enumerate(L, 1)), lambda y: int(y['pick']) in (1, 2, 3, 4), 'medium', JM)  # BLIND_J: 고를 때 쓰지 않은 다른 심판으로도 본다
+    JM = os.environ.get('BLIND_J'); L = [tidy(x) for x in L] if HARD else L; y = k.ask(D/f'{name}_{"t" if HARD else "f"}{r}{"_"+JM.split("-")[1] if JM else ""}.json', Q+''.join(f'===== 세트 {n} =====\n{show(x)}\n' for n, x in enumerate(L, 1)), lambda y: int(y['pick']) in (1, 2, 3, 4), 'medium', JM)  # BLIND_J: 고를 때 쓰지 않은 다른 심판으로도 본다
     return name, r, pos+1, y
 if ARGV[1] == 'run':
     K = int(ARGV[2]); ours = [G9.IS(*x.split(':')) for x in ARGV[3:]]; ctl = g.sets_m89()[:3]
@@ -118,3 +132,6 @@ if ARGV[1] == 'base':  # 실제 세트도 섞였을 때 얼마나 집히는지. 
                 for x in L: N[x['name']] += 1
                 P[L[int(y['pick'])-1]['name']] += 1
         print(JM or 'opus', {n: f'{P[n]}/{N[n]}' for n in sorted(N)})
+if ARGV[1] == 'tidy':  # 어려운 판에 쓸 세트를 미리 손질한다. blind95.py tidy 논문:지문:라벨 ...
+    X = [x for x in realfix() if x['name'] in HARDSET]+[G9.IS(*x.split(':')) for x in ARGV[2:]]
+    for S, o in zip(X, b.run(tidy, X)): c = sum(u != v for u, v in zip(mark(norm(S['psg']))+k.sheet3(g.tup(S)), o['psg']+k.sheet3(g.tup(o)))); print(S['name'], '손질 못한 덩이', o['miss'], '줄 바뀜', sum(u != v for u, v in zip(mark(norm(S['psg'])).split('\n')+[t for x in S['items'] for t in [x['stem']]+x['opts']], o['psg'].split('\n')+[t for x in o['items'] for t in [x['stem']]+x['opts']])))
