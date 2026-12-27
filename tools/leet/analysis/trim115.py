@@ -29,9 +29,9 @@ def one(y):
     for r in range(2):
         P = [k.ask(W/f'w/{n}_{ky(t)}_f{m[7:]}.json', LQ+t, lambda z: isinstance(z['spelled'], list) and isinstance(z['gap'], list), 'medium', m) for m in (q1.O6, q1.FA)]
         if None in P: return None
-        s, g = ([e for z in P for e in z[c][:4 if not r else 2]] for c in ('spelled', 'gap'))
+        s, g = ([e for z in P for e in z[c][:4 if not r else 2] if isinstance(e, dict) and e.get('quote')] for c in ('spelled', 'gap'))
         if len(s)+len(g) < 2: break
-        u = edit(f'{n}_{ky(t)}_e', EQ+'[대신 풀어 준 곳]\n'+'\n'.join(f'- "{e["quote"]}" / {e["why"]}' for e in s)+'\n\n[막히는 곳]\n'+'\n'.join(f'- "{e["quote"]}" / {e["why"]}' for e in g)+'\n\n[논문 발췌]\n'+f.exc(x, t)[:12000]+'\n\n[지문]\n'+t, t, max(1, (len(s)+len(g))//4))
+        u = edit(f'{n}_{ky(t)}_e', EQ+'[대신 풀어 준 곳]\n'+'\n'.join(f'- "{e["quote"]}" / {e.get("why", "")}' for e in s)+'\n\n[막히는 곳]\n'+'\n'.join(f'- "{e["quote"]}" / {e.get("why", "")}' for e in g)+'\n\n[논문 발췌]\n'+f.exc(x, t)[:12000]+'\n\n[지문]\n'+t, t, max(1, (len(s)+len(g))//4))
         if not u: break
         t = u
     if t == t0: return None
