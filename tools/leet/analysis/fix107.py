@@ -7,9 +7,10 @@ def look(n, x, t, tag):
     L = [k.ask(W/f'{n}_l{tag}{G6.key(t)}{m[7:]}.json', q1.LQ+t, lambda z: isinstance(z['flaws'], list), 'medium', m) for m in (q1.FA, q1.O6)]; B = k.ask(W/f'{n}_f{tag}{G6.key(t)}.json', f.FCT+f.exc(x, t)+'\n\n[지문]\n'+t, lambda z: isinstance(z['bad'], list), 'medium', q1.FA)
     return None if B is None or None in L else ([(a['quote'], a['why']) for g in L for a in g['flaws']]+[(a['t'], '논문과 어긋남: '+a['why']) for a in B['bad']], len(B['bad']))
 def judged(n, t):  # 채점 심판이 이 글에서 짚은 흠
-    import hashlib; h = hashlib.md5(t.encode()).hexdigest()[:6]; return [(e['quote'], e['why']) for z in ('_r3', '_n4') for m in (q1.O5, q1.SO) if (g := q1.W/f'logic/{n}{z}{h}_{m[7:]}.json').exists() for e in json.loads(g.read_text())['flaws']]
+    import hashlib; h = hashlib.md5(t.encode()).hexdigest()[:6]; return [(e['quote'], e['why']) for z in ('_r3', '_n4', '_g1') for m in (q1.O5, q1.SO) if (g := q1.W/f'logic/{n}{z}{h}_{m[7:]}.json').exists() for e in json.loads(g.read_text())['flaws']]
+DIRS = ('grain110',) if __import__('os').environ.get('GRAIN') else ('remake103', 'new104')  # GRAIN=1이면 결을 맞춘 글을 고친다
 def one(n):
-    o = next(p for d in ('remake103', 'new104') if (p := b.R/d/'out'/f'{n}.json').exists()); y = json.loads(o.read_text()); x = f.SRC[y['doc']]; t = y['psg']; src = lg.src(x); extra = (y['left'] if y['bad'] else [])+judged(n, t); best = None; hist = []
+    o = next(p for d in DIRS if (p := b.R/d/'out'/f'{n}.json').exists()); y = json.loads(o.read_text()); x = f.SRC[y['doc']]; t = y['psg']; src = lg.src(x); extra = (y['left'] if y['bad'] else [])+judged(n, t); best = None; hist = []
     for r in range(6):
         a = look(n, x, t, TAG)
         if not a: return n, '호출 실패'
@@ -33,7 +34,7 @@ def one(n):
     o.write_text(json.dumps(y, ensure_ascii=False)); return n, hist, c
 if __name__ == '__main__':
     I = [i for i, g in G.items() if g['left'] or g['bad'] or g['paper'] >= 30]
-    if TAG != 'a': I = [p.stem for d in ('remake103', 'new104') for p in sorted((b.R/d/'out').glob('*.json')) if (y := json.loads(p.read_text())) and (y['left'] or y['bad'] or judged(p.stem, y['psg']))]
+    if TAG != 'a': I = [p.stem for d in DIRS for p in sorted((b.R/d/'out').glob('*.json')) if (y := json.loads(p.read_text())) and (y['left'] or y['bad'] or judged(p.stem, y['psg']))]
     print(len(I))
     with ThreadPoolExecutor(18) as e:
         for r in e.map(one, I): print(*r, flush=True)

@@ -5,6 +5,7 @@ A = sys.argv[:]; sys.argv = ['x', 'score_', A[1], A[2]]; import new104 as N4; sy
 k, b, v, lg = N4.k, N4.b, N4.v, N4.lg; N = pathlib.Path(A[1]); W = b.R/'gate106'; W.mkdir(exist_ok=True); import hashlib
 TP = ['철학·윤리', '법·인권', '정치·사회', '경제·제도', '역사', '과학·기술', '의학·생명윤리', '예술·미학', '언어·심리']
 Y = [json.loads(g.read_text()) for d in ('remake103', 'new104') for g in sorted((b.R/d/'out').glob('*.json'))]
+if __import__('os').environ.get('GRAIN'): Y = [json.loads(g.read_text()) if (g := b.R/f'grain110/out/{y["id"]}.json').exists() else y for y in Y]  # 결을 맞춘 글로 본다
 Q = 'LEET 언어이해 연습 지문의 소재를 하나 고르고 짧은 제목을 단다. 소재는 이 가운데 하나: '+', '.join(TP)+'. 과학철학과 과학사, 인공지능 기술은 과학·기술이다. 기록학과 문헌정보는 정치·사회다. 제목은 지문이 견주는 대상이나 물음이 드러나는 한국어 명사구로 열네 자 안팎, 물음표 없이. 도구를 쓰지 않는다. JSON만: {"topic":"소재","title":"제목"}\n\n'
 key = lambda t: hashlib.md5(t.encode()).hexdigest()[:8]
 c = lambda y: (y['id'], k.ask(W/f'{y["id"]}_{key(y["psg"])}.json', Q+y['psg'], lambda q: q['topic'] in TP and 4 <= len(q['title']) <= 26, 'low', b.SO if hasattr(b, 'SO') else N4.q1.SO))

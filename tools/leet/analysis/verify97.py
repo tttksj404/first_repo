@@ -7,6 +7,7 @@ W = b.R/'verify97'; [(W/d).mkdir(parents=True, exist_ok=True) for d in ('duel', 
 P = {x['id'] for f in N.glob('good?.json') for x in rd(f) if x.get('good')}; ALL = [y for y in map(rd, sorted(glob.glob(str(b.R/'long96s/out/*.json')))) if y['doc'] in P and y.get('psg')]
 OK = [y for y in ALL if y['ok']]; LOW = [y for y in ALL if y['ok'] is False and (y.get('p') or 99) < 60]
 RT = {f.stem: f.read_text() for f in sorted((b.W/'norm').glob('R20*.txt'))}  # 띄어쓰기를 바로잡은 실제 기출
+if (_p := b.R/'rt_fix.json').exists(): RT.update(__import__('json').loads(_p.read_text()))  # PDF에서 뽑을 때 마침표 자리가 밀린 네 편. 글자는 원문과 같다
 RT.update({f'R2027n_{i}': '\n\n'.join(s['paragraphs']) for i, s in enumerate(rd(b.R/'study89/verbal_2027.json')['sets'])}); RL = sorted(RT); J2 = {'opus': 'claude-opus-5-6', 'fable': 'claude-fable-5-2'}
 def cl(t):
     t = re.sub(r'[㉠-㉭ⓐ-ⓩ] ?', '', t); t = re.sub(r'[“”"]', "'", t); t = re.sub(r'[‘’]', "'", t); t = re.sub(r'\([^)가-힣]*\)', '', t); return '\n\n'.join(p.strip() for p in t.split('\n') if p.strip())

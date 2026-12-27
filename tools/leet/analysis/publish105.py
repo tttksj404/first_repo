@@ -3,7 +3,7 @@
 import json, re, sys, pathlib, shutil, collections as C
 A = sys.argv[:]; sys.argv = ['x', A[1]]; import long96_topics as L; sys.argv = A; WR = A[2:] == ['write']
 B, O, PD, rd, sq, name = L.B, L.O, L.PD, L.rd, L.sq, L.name; Wk = L.W; N = L.N
-OUT = {r['id']: r for d in ('remake103', 'new104') for r in map(rd, sorted((Wk/d/'out').glob('*.json')))}; BAD = set(rd(N/'drop.json')) if (N/'drop.json').exists() else set()
+OUT = {r['id']: r for d in ('remake103', 'new104', 'grain110') for r in map(rd, sorted((Wk/d/'out').glob('*.json')))}; BAD = set(rd(N/'drop.json')) if (N/'drop.json').exists() else set()
 P = {x['id']: x for g in range(1, 7) for x in rd(N/f'good{g}.json') if x.get('good')}; META, TOP = rd(N/'meta.json'), rd(N/'topic.json')
 esc = lambda t: re.sub(r'([*_]|\[(?=\[)|(?<=\[)\[)', r'\\\1', t)  # 별표나 밑줄이 기울임으로 바뀌지 않게 한다
 if any(re.search(r'^완료: true|^초: *\d', f.read_text(), re.M) for f in list(O.glob('*/*.md'))+list((B/'일별').glob('*.md'))): raise SystemExit('적은 기록이 있다. 멈춘다')
