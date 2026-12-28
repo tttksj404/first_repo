@@ -24,3 +24,8 @@
 .lsb .lsb-clock { font-size: 1.8em; font-variant-numeric: tabular-nums; }
 .lsb .lsb-clock.lsb-over, .lsb .lsb-no { color: var(--text-error); }
 .lsb .lsb-ok { color: var(--text-success); }
+.lsb .lsb-opts { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.lsb .lsb-opt { height: auto; min-height: 40px; white-space: normal; text-align: left; justify-content: flex-start; line-height: 1.6; padding: 8px 12px; }
+.lsb .lsb-opt.lsb-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.lsb .lsb-opt.lsb-right { outline: 2px solid var(--text-success); }
+.lsb .lsb-opt:disabled { opacity: 1; }
