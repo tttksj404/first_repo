@@ -48,8 +48,8 @@ function record(t, F) { // '- 항목 이름…:' 줄 뒤에 적는다. 이미 �
 const LOGHEAD = '---\ntype: summary\ncreated: 2026-12-28\nsources: []\ntags: [wiki, leet/시간재기]\n---\n\n# 시간 재기 기록\n\n플러그인이 적는다. 표의 줄은 지우거나 고치지 않는다.\n\n| 날짜 | 회 | 종류 | 글 | 글자 | 읽기 초 | 맞음 | 모두 | 풀이 초 | 본 적 |\n|---|---|---|---|---|---|---|---|---|---|\n';
 const parseLog = (t) => [...t.matchAll(/^\| (\d{4}-\d\d-\d\d) \| (\d+) \| (기출|우리) \| ([^|]*) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (예|아니요) \|$/gm)].map((m) => ({ day: m[1], no: +m[2], kind: m[3], src: m[4], n: +m[5], sec: +m[6], ok: +m[7], all: +m[8], qsec: +m[9], seen: m[10] === '예' }));
 function verdict(L) {
-  const D = new Set(L.filter((x) => x.seen).map((x) => x.no)), U = L.filter((x) => !D.has(x.no)), f = (k) => { const r = U.filter((x) => x.kind === k), s = (c) => r.reduce((a, x) => a + x[c], 0); return { c: r.length, sec: s('sec') / r.length, rate: s('ok') / s('all'), per: 1000 * s('sec') / s('n') }; };
-  const a = f('기출'), b = f('우리'); if (!a.c || !b.c) return { text: '아직 견줄 기록이 없습니다.' + (D.size ? ' 본 적 있는 글이 든 회는 계산에서 뺍니다.' : '') };
+  const D = new Set(L.filter((x) => x.seen || x.sec < 60).map((x) => x.no)), U = L.filter((x) => !D.has(x.no)), f = (k) => { const r = U.filter((x) => x.kind === k), s = (c) => r.reduce((a, x) => a + x[c], 0); return { c: r.length, sec: s('sec') / r.length, rate: s('ok') / s('all'), per: 1000 * s('sec') / s('n') }; };
+  const a = f('기출'), b = f('우리'); if (!a.c || !b.c) return { text: '아직 견줄 기록이 없습니다.' + (D.size ? ' 본 적 있는 글이나 1분도 안 읽고 넘긴 글이 든 회는 계산에서 뺍니다.' : '') };
   const r = b.sec / a.sec, d = b.rate - a.rate, p = b.per / a.per; let w;
   if (b.c < 3) w = '아직 판정하기 이릅니다. 3회 이상 쌓이면 판정합니다.';
   else if (r < 1.1 && d >= 0) w = '너무 가볍습니다. 더 무거운 글로 바꿔야 합니다.';
@@ -100,7 +100,8 @@ if (typeof require === 'function') {
         const done = new Set(L.map((x) => x.no)), nx = T.sessions.findIndex((_, i) => !done.has(i + 1)); box.createDiv({ text: `${done.size}/${T.sessions.length}회 마침. 한 회에 글 두 편, 20분쯤 걸립니다. 어느 쪽이 기출인지는 다 푼 뒤에 보여 줍니다.` });
         if (L.length) box.createDiv({ cls: 'lsb-verdict', text: verdict(L).text }); if (nx >= 0) this.btn(box, `${nx + 1}회 시작`, () => this.trial(T, nx, day), 'mod-cta');
       }
-      const S = this.files('소재별').filter((f) => !this.fm(f)['완료']), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
+      const seen = new Set(L.map((x) => x.no)), hold = new Set(T ? T.sessions.flatMap((q, i) => (seen.has(i + 1) ? [] : q.texts.map((t) => nfc(t.src)))) : []); // 아직 안 푼 시험지의 글은 미리 보여 주지 않는다
+      const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
     }
     async read(paras, path, title, cb, limit) { // 시작을 누르기 전에는 글을 보이지 않는다
       const el = this.clear(); el.createEl('h3', { text: title }); el.createDiv({ text: `공백 빼고 ${sq(paras.join('')).toLocaleString()}자입니다. 시작을 누르면 글이 나오고 시계가 갑니다.` });

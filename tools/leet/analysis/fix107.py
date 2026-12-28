@@ -4,7 +4,7 @@ import sys, json
 A = sys.argv[:]; sys.argv = ['x', A[1], A[2]]; import gate106 as G6; sys.argv = A; from concurrent.futures import ThreadPoolExecutor
 N4, k, lg = G6.N4, G6.k, G6.lg; R3, f, q1, b = N4.R3, N4.f, N4.q1, N4.b; TAG = A[3] if len(A) > 3 else 'a'; W = b.R/'fix107'; W.mkdir(exist_ok=True); ln = R3.ln; G = json.loads((b.R/'gate106.json').read_text())
 def look(n, x, t, tag):
-    L = [k.ask(W/f'{n}_l{tag}{G6.key(t)}{m[7:]}.json', q1.LQ+t, lambda z: isinstance(z['flaws'], list), 'medium', m) for m in (q1.FA, q1.O6)]; B = k.ask(W/f'{n}_f{tag}{G6.key(t)}.json', f.FCT+f.exc(x, t)+'\n\n[지문]\n'+t, lambda z: isinstance(z['bad'], list), 'medium', q1.FA)
+    L = [k.ask(W/f'{n}_l{tag}{G6.key(t)}{m[7:]}.json', q1.LQ+t, lambda z: isinstance(z['flaws'], list), 'medium', m) for m in (q1.SO if __import__('os').environ.get('SUB') else q1.FA, q1.O6)]; B = k.ask(W/f'{n}_f{tag}{G6.key(t)}.json', f.FCT+f.exc(x, t)+'\n\n[지문]\n'+t, lambda z: isinstance(z['bad'], list), 'medium', q1.FA)
     return None if B is None or None in L else ([(a['quote'], a['why']) for g in L for a in g['flaws']]+[(a['t'], '논문과 어긋남: '+a['why']) for a in B['bad']], len(B['bad']))
 def judged(n, t):  # 채점 심판이 이 글에서 짚은 흠
     import hashlib; h = hashlib.md5(t.encode()).hexdigest()[:6]; return [(e['quote'], e['why']) for z in ('_r3', '_n4', '_g1') for m in (q1.O5, q1.SO) if (g := q1.W/f'logic/{n}{z}{h}_{m[7:]}.json').exists() for e in json.loads(g.read_text())['flaws']]
