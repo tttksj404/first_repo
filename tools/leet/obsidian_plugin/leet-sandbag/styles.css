@@ -20,3 +20,7 @@
 .lsb .lsb-label { margin-top: 10px; font-weight: 600; }
 .lsb textarea { width: 100%; }
 .lsb summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.lsb-line { width: 100%; margin: 4px 0; }
+.lsb .lsb-clock { font-size: 1.8em; font-variant-numeric: tabular-nums; }
+.lsb .lsb-clock.lsb-over, .lsb .lsb-no { color: var(--text-error); }
+.lsb .lsb-ok { color: var(--text-success); }
