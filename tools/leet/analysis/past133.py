@@ -44,9 +44,26 @@ def reason(y):  # 번호가 빠진 해가 있어 선지 다섯이 한 벌인 것
         if any('|' in o or '\n\n' in o or not o for o in op) or max(map(len, op)) > 260: continue  # 선지가 표이거나 깨졌다
         Z.append(dict(id=f'R{y}_{n}', psg='', items=[dict(no=n, stem=s, opt=op, ans=K[n])]))
     return Z
+def verbal0(y):  # 문항 번호가 빠진 해. 묶음 머리의 문항 수와 선지 벌의 수가 같을 때만 쓴다
+    t = find(y, '언어이해', False).split('* 확인 사항')[0]; K = key(y, '언어이해'); H = list(re.finditer(r'(?m)^\[\s*(\d+)\s*[~∼～\-–]\s*(\d+)\s*\][^\n]*\n', t)); Z = []
+    for i, m in enumerate(H):
+        lo, hi = int(m[1]), int(m[2]); s = t[m.end():H[i+1].start() if i+1 < len(H) else len(t)]; I = f'V{y}_{lo}-{hi}'
+        B = list(re.finditer(r'①((?:(?!①).)*?)②((?:(?!①).)*?)③((?:(?!①).)*?)④((?:(?!①).)*?)⑤((?:(?!\n\n|①).)*)', s, re.S))
+        if len(B) != hi-lo+1: Z.append(dict(id=I, bad='문항 수')); continue
+        e = 0; q = []; psg = ''
+        for j, b in enumerate(B):
+            g = clean(s[e:b.start()]).split('\n\n'); e = b.end()
+            if j == 0:  # 지문과 첫 물음을 가른다
+                a = [k for k, x in enumerate(g) if re.search(r'(것은|것|는가|인가|은|것을 고르면)\s*\?\s*$', x.split('\n')[0]) and len(x.split('\n')[0]) < 130]
+                if not a: break
+                psg = '\n\n'.join(g[:a[-1]]); g = g[a[-1]:]
+            q.append(dict(no=lo+j, stem=dedupe('\n\n'.join(g)), opt=[clean(x) for x in b.groups()], ans=K[lo+j]))
+        if len(q) != len(B) or len(psg) < 900 or any('|' in o or '\n\n' in o or not o for x in q for o in x['opt']) or not all('?' in x['stem'] for x in q): Z.append(dict(id=I, bad='꼴')); continue
+        Z.append(dict(id=I, psg=psg, items=q))
+    return Z
 if __name__ == '__main__':
     US = json.loads((O/'used_r.json').read_text())  # 평일 추리논증 노트에 이미 쓴 문항
-    for nm, f, Y in (('verbal', verbal, range(2013, 2018)), ('reason', reason, [*range(2009, 2015), *range(2017, 2025)])):
+    for nm, f, Y in (('verbal', lambda y: verbal0(y) if y < 2013 else verbal(y), range(2009, 2018)), ('reason', reason, [*range(2009, 2015), *range(2017, 2025)])):
         A = []
         for y in Y: z = f(y); A += z; g = [x for x in z if 'bad' not in x]; q = [i for x in g for i in x['items']]; print(nm, y, '묶음', len(z), '문항', len(q), '못 뽑음', [x['id'] for x in z if 'bad' in x], '정답 없음', [i['no'] for i in q if not i['ans']], '긴 선지', sum(max(map(len, i['opt'])) > 260 for i in q), '지문 길이', sorted(len(x['psg']) for x in g)[:2] if nm == 'verbal' else '')
         A = [x for x in A if nm == 'verbal' or int(x['id'][1:5]) < 2017 or int(x['id'].split('_')[1]) not in US.get(x['id'][1:5], [])]; (O/f'{nm}.json').write_text(json.dumps(A, ensure_ascii=False))

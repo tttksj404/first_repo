@@ -94,7 +94,7 @@ module.exports = { parseTry, dueList, examNote, passed, nextStage, solid, weakne
 // 화면 ----------------------------------------------------------------------
 if (typeof require === 'function') {
   const { Plugin, ItemView, MarkdownRenderer, Notice, TFile, Platform } = require('obsidian');
-  const EXAM = ROOT + '/시간 재기/기출.json', EXLOG = '기출 기록', esc = (t) => t.replace(/([*_~`\[\]$<>#])/g, '\\$1').replace(/\n/g, '  \n');
+  const MAPS = ROOT + '/시간 재기/논증지도.json', DROP = ['범위', '방향', '주체', '조건', '섞음', '없음', '맞음'], EXAM = ROOT + '/시간 재기/기출.json', EXLOG = '기출 기록', esc = (t) => t.replace(/([*_~`\[\]$<>#])/g, '\\$1').replace(/\n/g, '  \n');
   class V extends ItemView {
     constructor(leaf, pl) { super(leaf); this.pl = pl; this.run = 0; }
     getViewType() { return VT; }
@@ -137,6 +137,25 @@ if (typeof require === 'function') {
       this.again(el); this.pick(el); this.weak(el);
       const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
     }
+    // 논증 지도 -------------------------------------------------------------
+    async maps() { if (this.pl.MP) return this.pl.MP; try { this.pl.MP = JSON.parse(await this.app.vault.adapter.read(MAPS)); } catch (e) { return {}; } return this.pl.MP; }
+    drawn() { return [...this.files('추리논증'), ...this.files(EXLOG)].reduce((n, f) => n + (String(this.fm(f)['지도'] || '').match(/\//g) || []).length, 0); }
+    async argmap(el, id, done) { // 주장마다 무엇을 받치는지 잇는다. 스무 개를 그린 뒤에는 먼저 제 손으로 적는다
+      const M = (await this.maps())[id]; if (!M) return; const n = M.c.length, box = el.createEl('details', { cls: 'lsb-box' }); box.open = true; box.createEl('summary', { text: '논증 지도 그리기 (논증형, 5분쯤)' }); box.createDiv({ cls: 'lsb-dim', text: '글을 보면서 합니다. 맺음 주장 하나를 고르고, 나머지는 어느 주장에 바로 이어지고 무슨 일을 하는지 고릅니다.' });
+      const show = () => {
+        const S = M.c.map((c, i) => { const d = box.createDiv('lsb-unit'); d.createDiv({ text: `${i + 1}. ${c.s}` }); const w = d.createDiv('lsb-choice'), a = w.createEl('select'), b = w.createEl('select'); a.createEl('option', { text: '어디에 잇나', value: '' }); a.createEl('option', { text: '맺음(맨 위 주장)', value: '0' }); M.c.forEach((_, j) => { if (j !== i) a.createEl('option', { text: `${j + 1}번에`, value: String(j + 1) }); }); [['', '하는 일'], ['이유', '이유·원인'], ['반박', '맞섬·반박'], ['풀이', '풀이·사례']].forEach(([v, t]) => b.createEl('option', { text: t, value: v })); a.addEventListener('change', () => { b.toggleClass('lsb-hide', a.value === '0'); }); return { d, a, b, m: d.createDiv() }; });
+        let first = null; const go = this.btn(box, '지도 맞춰 보기', async () => {
+          if (S.some((x) => !x.a.value || (x.a.value !== '0' && !x.b.value))) { new Notice('아직 잇지 않은 주장이 있습니다'); return; } let ok = 0, all = 0;
+          M.c.forEach((c, i) => { const x = S[i], y = +x.a.value === c.up && (c.up === 0 || x.b.value === c.rel); x.d.removeClass('lsb-good', 'lsb-bad'); x.m.setText(''); if (c.ok) { all++; ok += y; x.d.addClass(y ? 'lsb-good' : 'lsb-bad'); } });
+          if (first === null) { first = `${ok}/${all}`; if (ok < all) { new Notice(`${all}개 중 ${ok}개 맞음. 붉은 줄을 한 번 고쳐 보세요.`, 6000); go.setText('고친 지도 맞춰 보기'); return; } }
+          go.remove(); M.c.forEach((c, i) => { S[i].a.disabled = S[i].b.disabled = true; S[i].m.setText(`${c.up ? `${c.up}번의 ${c.rel}` : '맺음'}${c.ok ? '' : ' (읽는 이마다 갈려 채점하지 않음)'}`); });
+          box.createDiv({ cls: 'lsb-label', text: `처음에 ${first} 맞음` }); const t = box.createDiv(), walk = (u, k) => M.c.forEach((c, i) => { if (c.up === u) { const l = t.createDiv({ text: `${u ? `[${c.rel}] ` : ''}${i + 1}. ${c.s}` }); l.style.marginLeft = k * 18 + 'px'; walk(i + 1, k + 1); } }); walk(0, 0);
+          const end = (h) => { if (done) done(`${id} ${first}${h}`); }; end('');
+          if (M.hid) { box.createDiv({ cls: 'lsb-label', text: `글이 말하지 않았지만 ${M.hid.of}번이 서려면 꼭 있어야 하는 것은?` }); const L = box.createDiv('lsb-opts'), O = M.hid.opt.map((o, j) => { const b = L.createEl('button', { cls: 'lsb-opt', text: `${NUM[j]} ${o}` }); b.addEventListener('click', () => { if (b.disabled) return; O.forEach((x, k) => { x.disabled = true; if (k + 1 === M.hid.ans) x.addClass('lsb-right'); }); const y = j + 1 === M.hid.ans; box.createDiv({ cls: y ? 'lsb-ok' : 'lsb-no', text: `${y ? '맞음' : '틀림'}. ${M.hid.why}` }); end(y ? ' 전제O' : ' 전제X'); }); return b; }); }
+        }, 'lsb-wide');
+      };
+      if (this.drawn() >= 20) { box.createDiv({ cls: 'lsb-label', text: '먼저 맺음 주장과 큰 이유, 숨은 전제를 제 말로 적으세요.' }); box.createEl('textarea', { attr: { rows: 4 } }); const b = this.btn(box, '다 적음', () => { b.remove(); show(); }); } else show();
+    }
     // 기출 다섯 선지 ---------------------------------------------------------
     async exams() { if (this.pl.EX) return this.pl.EX; try { this.pl.EX = JSON.parse(await this.app.vault.adapter.read(EXAM)); } catch (e) { return null; } return this.pl.EX; }
     tries() { return this.files(EXLOG).map((f) => this.fm(f)).filter((m) => Array.isArray(m['결과'])).map((m) => ({ d: String(m['날짜']), t: String(m['푼때']), again: !!m['다시'], L: m['결과'].map(parseTry) })); }
@@ -157,21 +176,32 @@ if (typeof require === 'function') {
         }
         if (run !== this.run) return; const c = this.clock(e, lim, () => new Notice('실제 시험이라면 여기까지입니다. 이어서 풀되 다음에는 이 안에 끝내 보세요.', 6000)); e.appendChild(box);
         const go = this.btn(e, '채점', async () => {
-          const no = Q.filter((q) => !A[q.id]); if (no.length && !this.sure) { this.sure = true; new Notice(`고르지 않은 문항이 ${no.length}개입니다. 못 푼 것으로 두려면 한 번 더 누르세요.`); return; } this.sure = false; A.locked = true; c.stop(); const sec = c.sec(), M = {}; go.remove(); let ok = 0;
+          const no = Q.filter((q) => !A[q.id]); if (no.length && !this.sure) { this.sure = true; new Notice(`고르지 않은 문항이 ${no.length}개입니다. 못 푼 것으로 두려면 한 번 더 누르세요.`); return; } this.sure = false; A.locked = true; c.stop(); const sec = c.sec(), M = {}, MP = {}; go.remove(); const RU = X[0].id[0] === 'V' ? await this.drops(e, Q, A, U) : {}; let ok = 0;
           for (const q of Q) {
             const d = U[q.id], a = A[q.id] || 0, y = a === q.ans; ok += y; d.addClass(y ? 'lsb-good' : 'lsb-bad'); d.guess.remove(); d.opts.forEach((b, j) => { b.disabled = true; if (j + 1 === q.ans) b.addClass('lsb-right'); }); d.createDiv({ cls: y ? 'lsb-ok' : 'lsb-no', text: `${y ? '맞음' : a ? '틀림' : '못 풂'}. 공식 정답 ${NUM[q.ans - 1]}` });
             const w = d.createEl('details'); w.open = !y || !!G[q.id]; w.createEl('summary', { text: '선지마다 까닭' }); q.why.forEach((t, j) => w.createDiv({ cls: j + 1 === a && !y ? 'lsb-no' : '', text: `${NUM[j]} ${t || '까닭이 검사를 통과하지 못해 뺐습니다. 지문에서 직접 확인하세요.'}${t && TRAPS[q.trap[j]] ? ` [${q.trap[j]}: ${TRAPS[q.trap[j]]}]` : ''}${t && q.p[j] ? ` (${q.p[j]}문단)` : ''}` }));
+            const u = RU[q.id]; if (u) { const real = q.trap[u.o - 1] || '없음', hit = u.o === q.ans ? false : u.t === real; u.r = real; u.hit = hit; d.createDiv({ cls: hit ? 'lsb-ok' : 'lsb-no', text: u.o === q.ans ? `헷갈려서 버린 ${NUM[u.o - 1]}이 정답이었습니다.` : `버린 까닭 ${hit ? '맞음' : `다름. ${NUM[u.o - 1]}은 ${real === '맞음' ? '지문과 맞는 진술' : `${real}: ${TRAPS[real]}`}`}` }); }
+            if (q.id[0] === 'R') await this.argmap(d, q.id.split('#')[0], (x) => { MP[q.id] = x; });
             if (!y) { d.createDiv({ cls: 'lsb-label', text: '왜 틀렸나' }); const z = d.createDiv('lsb-choice'); for (const l of CAUSE) { const b = z.createEl('button', { text: l }); b.addEventListener('click', () => { M[q.id] = l; z.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); b.addClass('lsb-on'); }); } }
           }
           e.createEl('h3', { text: `${Q.length}문항 중 ${ok}개 맞음, ${mmss(sec)} (시험 속도 ${mmss(lim)})` }); e.createDiv({ cls: 'lsb-dim', text: '정답은 공식 정답표 것이고, 까닭은 AI가 쓰고 다른 AI가 살핀 것입니다.' });
           this.btn(e, '저장하고 마치기', async () => {
             const no2 = Q.filter((q) => A[q.id] !== q.ans && !M[q.id]); if (no2.length) { new Notice(`왜 틀렸는지 고르지 않은 문항이 ${no2.length}개입니다`); return; } const day = today(), t = new Date(), a = this.app.vault.adapter, dir = ROOT + '/' + EXLOG; if (!(await a.exists(dir))) await this.app.vault.createFolder(dir);
             const res = Q.map((q) => [q.id, A[q.id] || 0, q.ans, G[q.id] || !A[q.id] ? '찍음' : '확신', M[q.id] || '', A[q.id] && A[q.id] !== q.ans ? q.trap[A[q.id] - 1] : ''].join('|')), nm = `${day} ${again ? '다시 풀기' : X.map((x) => x.id).join(' ')} ${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}`;
-            await this.app.vault.create(`${dir}/${nm}.md`, ['---', 'type: summary', `created: ${day}`, 'sources: []', 'tags: [wiki, leet/기출기록]', `날짜: "${day}"`, `푼때: "${t.toISOString()}"`, `다시: ${!!again}`, `초: ${sec}`, `맞음: ${ok}`, `문항: ${Q.length}`, '결과:', ...res.map((x) => `  - "${x}"`), '---', '', `# ${nm}`, '', ...Q.map((q) => `- ${q.id.slice(1).replace('_', ' ').replace('#', ' 묶음 ')}번: ${A[q.id] ? NUM[A[q.id] - 1] : '못 풂'} / 정답 ${NUM[q.ans - 1]}${M[q.id] ? ' / ' + M[q.id] : ''}`), ''].join('\n'));
+            await this.app.vault.create(`${dir}/${nm}.md`, ['---', 'type: summary', `created: ${day}`, 'sources: []', 'tags: [wiki, leet/기출기록]', `날짜: "${day}"`, `푼때: "${t.toISOString()}"`, `다시: ${!!again}`, `초: ${sec}`, `맞음: ${ok}`, `문항: ${Q.length}`, ...(Object.keys(MP).length ? [`지도: "${Object.values(MP).join(', ')}"`] : []), ...(Object.keys(RU).length ? [`버린까닭: "${Object.values(RU).filter((u) => u.hit).length}/${Object.keys(RU).length}"`] : []), '결과:', ...res.map((x) => `  - "${x}"`), '---', '', `# ${nm}`, '', ...Q.map((q) => `- ${q.id.slice(1).replace('_', ' ').replace('#', ' 묶음 ')}번: ${A[q.id] ? NUM[A[q.id] - 1] : '못 풂'} / 정답 ${NUM[q.ans - 1]}${M[q.id] ? ' / ' + M[q.id] : ''}`), ''].join('\n'));
             new Notice('저장했습니다'); await new Promise((z) => window.setTimeout(z, 600)); await this.home();
           }, 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');
       }, 'mod-cta lsb-wide'); this.btn(el, '처음으로', () => this.home());
+    }
+    async drops(e, Q, A, U) { // 정답을 보기 전에, 끝까지 헷갈린 선지를 왜 버렸는지 정하게 한다
+      const R = {}, wait = []; for (const q of Q) {
+        const d = U[q.id], h = d.createDiv(); h.createDiv({ cls: 'lsb-label', text: '끝까지 헷갈린 선지는?' }); const c = h.createDiv('lsb-choice'), t = h.createDiv('lsb-choice'); let ok = false; const st = { q, ok: () => ok, h }; wait.push(st);
+        const pick = (w, b) => { w.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); b.addClass('lsb-on'); };
+        [0, 1, 2, 3, 4, 5].filter((j) => j === 0 || j !== A[q.id]).forEach((j) => { const b = c.createEl('button', { text: j ? NUM[j - 1] : '헷갈린 것 없음' }); b.addEventListener('click', () => { pick(c, b); t.empty(); if (!j) { ok = true; delete R[q.id]; return; } ok = false; delete R[q.id]; t.createDiv({ cls: 'lsb-dim', text: '왜 버렸나' }); DROP.forEach((k) => { const x = t.createEl('button', { text: k === '맞음' ? '지문과 맞는 진술' : `${k}: ${TRAPS[k]}` }); x.addEventListener('click', () => { pick(t, x); R[q.id] = { o: j, t: k }; ok = true; }); }); }); });
+      }
+      new Notice('정답을 보기 전에 문항마다 끝까지 헷갈린 선지와 버린 까닭을 고르세요.', 6000); const f = e.querySelector('.lsb-opts'); if (f) f.scrollIntoView({ block: 'center' });
+      await new Promise((z) => { const b = this.btn(e, '정답 보기', () => { const m = wait.filter((x) => !x.ok()); if (m.length) { new Notice(`아직 고르지 않은 문항이 ${m.length}개입니다`); return; } b.remove(); wait.forEach((x) => x.h.remove()); z(); }, 'mod-cta lsb-wide'); }); return R;
     }
     async read(paras, path, title, cb, limit) { // 시작을 누르기 전에는 글을 보이지 않는다
       const el = this.clear(); el.createEl('h3', { text: title }); el.createDiv({ text: `공백 빼고 ${sq(paras.join('')).toLocaleString()}자입니다. 시작을 누르면 글이 나오고 시계가 갑니다.` });
@@ -256,11 +286,11 @@ if (typeof require === 'function') {
       return { A, W, all: () => units.every((u) => A[u.k]), grade: async (key) => { A.locked = true; let ok = 0; for (const u of units) { const good = A[u.k] === key[u.k].v; ok += good; R[u.k].addClass(good ? 'lsb-good' : 'lsb-bad'); await this.md(R[u.k].createDiv('lsb-why'), `**${good ? '맞음' : '틀림'}. 답 ${key[u.k].v}** ${key[u.k].why}`, path); } return ok; } };
     }
     async reason(f) {
-      const Q = parseReason(await this.app.vault.read(f)), W = []; let ok = 0, all = 0, sum = 0;
+      const Q = parseReason(await this.app.vault.read(f)), W = [], MP = {}, day0 = (nfc(f.basename).match(/\d{4}-\d\d-\d\d/) || [''])[0]; let ok = 0, all = 0, sum = 0;
       const step = async (i) => {
         if (i >= Q.length) {
           const el = this.clear(); el.createEl('h3', { text: `진술 ${all}개 중 ${ok}개 맞음, ${mmss(sum)}` }); el.createDiv({ text: W.length ? '틀린 것: ' + W.join(', ') : '모두 맞았습니다.' }); el.createDiv({ cls: 'lsb-label', text: '놓친 조건' }); const t = el.createEl('textarea', { attr: { rows: 3 } });
-          this.btn(el, '저장', async () => { await this.save(f, { 맞은판정: ok, 초: sum, 완료: true }, { '틀린 진술과 놓친 조건': [W.length ? W.join(', ') : '모두 맞음', t.value.trim()].filter(Boolean).join(' / ') }); new Notice('저장했습니다'); await this.home(); }, 'mod-cta lsb-wide'); return;
+          this.btn(el, '저장', async () => { await this.save(f, { 맞은판정: ok, 초: sum, 완료: true, ...(Object.keys(MP).length ? { 지도: Object.values(MP).join(', ') } : {}) }, { '틀린 진술과 놓친 조건': [W.length ? W.join(', ') : '모두 맞음', t.value.trim()].filter(Boolean).join(' / ') }); new Notice('저장했습니다'); await this.home(); }, 'mod-cta lsb-wide'); return;
         }
         const q = Q[i], el = this.clear(), run = this.run, c = this.clock(el, 180); c.bar.createSpan({ text: `${i + 1} / ${Q.length}번째 문항` }); await this.md(el.createDiv('lsb-text'), q.body, f.path); const J = await this.judge(el, q.units, ['O', 'X', '모름'], f.path); if (run !== this.run) return;
         const b = this.btn(el, '판정 끝', async () => {
@@ -268,6 +298,7 @@ if (typeof require === 'function') {
           const part = async (title, text, units, labels, key, open) => {
             const d = el.createEl('details', { cls: 'lsb-box' }); d.open = open; d.createEl('summary', { text: title }); await this.md(d.createDiv('lsb-text'), text, f.path); const K = await this.judge(d, units, labels, f.path); const x = this.btn(d, '맞춰 보기', async () => { if (!K.all()) { new Notice('아직 고르지 않은 진술이 있습니다'); return; } x.remove(); await K.grade(key); });
           };
+          await this.argmap(el, `${day0}#${q.no}`, (x) => { MP[q.no] = x.replace(/^\S+ /, `${q.no}번 `); });
           if (q.ex) await part(q.ex.title, q.ex.text, q.ex.units, q.ex.title.startsWith('새 증거') ? ['강화한다', '약화한다', '강화하지도 약화하지도 않는다'] : ['받아들인다', '거부한다', '글만으로는 정해지지 않는다'], q.ex.key, true);
           if (q.mut) await part('조건을 바꿔 다시 판정한다' + (q.ex ? ' (시간이 남으면)' : ''), q.mut.text, q.units, ['O', 'X'], q.mut.key, !q.ex);
           this.btn(el, i + 1 < Q.length ? '다음 문항' : '마치기', () => step(i + 1), 'mod-cta lsb-wide');

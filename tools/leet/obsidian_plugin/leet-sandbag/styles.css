@@ -29,3 +29,5 @@
 .lsb .lsb-opt.lsb-on { background: var(--interactive-accent); color: var(--text-on-accent); }
 .lsb .lsb-opt.lsb-right { outline: 2px solid var(--text-success); }
 .lsb .lsb-opt:disabled { opacity: 1; }
+.lsb .lsb-hide { display: none; }
+.lsb .lsb-unit select { max-width: 100%; min-height: 40px; }
