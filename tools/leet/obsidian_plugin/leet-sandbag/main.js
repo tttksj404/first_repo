@@ -72,7 +72,7 @@ function passed(g, miss, ok) { // 제때 떠올렸고, 빠뜨린 문단이 하�
   const [a, b] = String(g['이음'] || '1/1').split('/').map(Number); return g['구조초'] <= SHAPE[g['구조단계']] && miss <= 1 && a / b >= 0.75 && ok >= 5;
 }
 function nextStage(L) { // 세 번 잇달아 통과하면 도움을 하나 빼고, 두 번 잇달아 못 하면 되돌린다
-  let st = 1, up = 0, dn = 0; for (const m of L) { if (m['구조단계'] !== st) continue; if (m['구조통과']) { up++; dn = 0; } else { dn++; up = 0; } if (up >= 3 && st < 3) { st++; up = dn = 0; } else if (dn >= 2 && st > 1) { st--; up = dn = 0; } } return st;
+  let st = 2, up = 0, dn = 0; for (const m of L) { if (m['구조단계'] !== st) { st = m['구조단계']; up = dn = 0; } if (m['구조통과']) { up++; dn = 0; } else { dn++; up = 0; } if (up >= 3 && st < 3) { st++; up = dn = 0; } else if (dn >= 2 && st > 1) { st--; up = dn = 0; } } return st;
 }
 function weakness(L) { // 갈래마다 놓친 편수를 세어 가장 잦은 것과 까닭을 말한다
   const n = {}, w = { '못 봄': 0, '잘못 이음': 0 }; let ok = 0; for (const m of L) { ok += m['맞은진술']; const miss = [].concat(m['놓친것'] || []); new Set([...[].concat(m['틀린갈래'] || []), ...miss.map((x) => x.split(' ')[0])]).forEach((k) => { n[k] = (n[k] || 0) + 1; }); miss.forEach((x) => { const c = x.slice(x.indexOf(' ') + 1); if (c in w) w[c]++; }); }
@@ -122,7 +122,7 @@ if (typeof require === 'function') {
         if (L.length) box.createDiv({ cls: 'lsb-verdict', text: verdict(L).text }); if (nx >= 0) this.btn(box, `${nx + 1}회 시작`, () => this.trial(T, nx, day), 'mod-cta');
       }
       const seen = new Set(L.map((x) => x.no)), hold = new Set(T ? T.sessions.flatMap((q, i) => (seen.has(i + 1) ? [] : q.texts.map((t) => nfc(t.src)))) : []); // 아직 안 푼 시험지의 글은 미리 보여 주지 않는다
-      this.again(el); this.weak(el);
+      this.again(el); this.pick(el); this.weak(el);
       const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
     }
     async read(paras, path, title, cb, limit) { // 시작을 누르기 전에는 글을 보이지 않는다
@@ -144,13 +144,13 @@ if (typeof require === 'function') {
         for (const [k, h] of [['문단 키워드', `문단 ${P.paras.length}개를 한 단어씩`], ['주체', '누가 무엇을 주장하나'], ['인과', '무엇이 무엇을 부르나'], ['예외·단서', '다만, 그러나, 한하여'], ['10초 예측', '문제로 나올 곳']]) { if (I[k]) continue; el.createDiv({ cls: 'lsb-label', text: k }); I[k] = el.createEl('textarea', { attr: { rows: 2, placeholder: h } }); }
         this.btn(el, '저장하고 확인하기', async () => {
           const R = { '걸린 시간': mmss(sec), '4분 30초에 멈춘 곳': mark ? mark + '번째 문단' : sec <= LIMIT ? '그 전에 다 읽음' : '' }; for (const k in I) R[k] = I[k].value.trim(); await this.save(f, { 초: sec, 완료: true, 푼날: today(), ...(G ? G.fm : {}) }, R);
-          if (P.quiz && P.answer) { this.lastG = G.fm; return this.check(f, P, I); }
+          if (P.quiz && P.answer) { this.lastG = G.fm; this.app.saveLocalStorage('lsb-stage', null); return this.check(f, P, I); }
           const e = this.clear(); e.createEl('h3', { text: '맞춰 보기' }); await this.md(e.createDiv('lsb-box'), P.tip, f.path); const d = e.createEl('details'); d.createEl('summary', { text: '글 다시 보기' }); await this.md(d.createDiv('lsb-text'), P.paras.join('\n\n'), f.path); this.btn(e, '처음으로', () => this.home(), 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');
       }, LIMIT);
     }
     // 읽자마자 글의 뼈대부터 떠올린다. 잘되면 도움을 하나씩 뺀다: 1 문단 칸이 있음, 2 빈 칸 하나, 3 적지 않고 머릿속으로만
-    stage() { return nextStage([...this.files('일별'), ...this.files('소재별')].map((f) => this.fm(f)).filter((m) => m['완료'] && m['구조단계'] && typeof m['구조통과'] === 'boolean').sort((a, b) => String(a['푼때'] || '').localeCompare(String(b['푼때'] || '')))); }
+    stage() { const k = Number(this.app.loadLocalStorage('lsb-stage')); return SHAPE[k] ? k : nextStage([...this.files('일별'), ...this.files('소재별')].map((f) => this.fm(f)).filter((m) => m['완료'] && m['구조단계'] && typeof m['구조통과'] === 'boolean').sort((a, b) => String(a['푼때'] || '').localeCompare(String(b['푼때'] || '')))); }
     shape(f, P, sec) {
       return new Promise((done) => {
         const st = this.stage(), n = P.paras.length, lim = SHAPE[st], el = this.clear(), run = this.run, t0 = Date.now(); el.createEl('h3', { text: `뼈대 떠올리기 (${st}단계)` }); el.createDiv({ cls: 'lsb-dim', text: `${mmss(sec)}에 읽었습니다. ` + (st === 1 ? '이 글이 답하려는 물음과 문단마다 한마디를 1분 안에 적습니다.' : st === 2 ? '문단 수를 알려 주지 않습니다. 물음과 흐름을 45초 안에 한 줄에 하나씩 적습니다.' : '적지 않습니다. 물음부터 마지막 문단까지 30초 안에 머릿속으로 훑습니다.') });
@@ -163,6 +163,9 @@ if (typeof require === 'function') {
           const g = this.btn(e, '잇기 채점', () => { if (Q.some((q) => !A[q])) { new Notice('아직 고르지 않은 문단이 있습니다'); return; } A.locked = true; g.remove(); let ok = 0; for (const q of Q) { const y = A[q] === K[q].r; ok += y; row[q].createDiv({ cls: y ? 'lsb-ok' : 'lsb-no', text: y ? '맞음' : `답 ${K[q].r}` }); } e.createEl('h3', { text: `이음 ${Q.length}개 중 ${ok}개 맞음, 떠올리는 데 ${mmss(s)}` }); this.btn(e, '세부 떠올리기', () => done({ text, fm: { ...fm, 이음: `${ok}/${Q.length}` } }), 'mod-cta lsb-wide'); }, 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');
       });
+    }
+    pick(el) { // 단계는 저절로 오르내리지만 직접 골라도 된다. 고른 단계에서 다시 이어 간다
+      const b = el.createDiv('lsb-box'), st = this.stage(); b.createEl('h3', { text: '뼈대 떠올리기 단계' }); const c = b.createDiv('lsb-choice'); for (const [k, t] of [[1, '1 문단 칸 60초'], [2, '2 빈 칸 45초'], [3, '3 머릿속 30초']]) { const x = c.createEl('button', { text: t }); x.toggleClass('lsb-on', k === st); x.addEventListener('click', () => { this.app.saveLocalStorage('lsb-stage', String(k)); c.querySelectorAll('button').forEach((y) => y.removeClass('lsb-on')); x.addClass('lsb-on'); }); }
     }
     // 하루 지난 글의 뼈대를 다시 떠올린다
     again(el) {
