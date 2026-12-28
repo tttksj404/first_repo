@@ -1,0 +1,216 @@
+'use strict';
+const VT = 'leet-sandbag-view', ROOT = '03. Knowledge/LEET 200일 읽기', TRIAL = ROOT + '/시간 재기/시험지.json', LOG = ROOT + '/시간 재기/기록.md', LIMIT = 270;
+const nfc = (s) => String(s).normalize('NFC');
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const sq = (t) => t.replace(/\s/g, '').length;
+
+// 노트 읽기 -----------------------------------------------------------------
+function callouts(t) { // 맨 바깥 접힌 칸을 하나씩. 속의 '> '는 한 겹 벗긴다
+  const out = []; let cur = null;
+  for (const l of t.split('\n')) {
+    if (/^> \[!/.test(l)) { cur = { title: l.replace(/^> \[![^\]]*\]-?\s*/, ''), lines: [] }; out.push(cur); }
+    else if (/^>/.test(l) && cur) cur.lines.push(l.replace(/^> ?/, ''));
+    else cur = null;
+  }
+  return out;
+}
+const split2 = (c) => { // 접힌 칸 속의 답 칸을 나눈다
+  const i = c.lines.findIndex((l) => /^> \[!/.test(l)); return i < 0 ? [c.lines.join('\n'), ''] : [c.lines.slice(0, i).join('\n').trim(), c.lines.slice(i + 1).map((l) => l.replace(/^> ?/, '')).join('\n')];
+};
+const keys = (t, re) => { const o = {}; for (const l of t.split('\n')) { const m = l.match(re); if (m) o[m[1]] = { v: m[2], why: m[3] }; } return o; };
+function parseReason(t) {
+  const P = t.split(/^## (\d+)번째 문항[ \t]*$/m), out = [];
+  for (let i = 1; i < P.length; i += 2) {
+    const s = P[i + 1].split(/^## /m)[0], head = s.split(/^> \[!/m)[0], U = [...head.matchAll(/^\*\*([ㄱ-ㅎ]|\d)\.\*\* (.*)$/gm)].map((m) => ({ k: m[1], s: m[2] }));
+    const q = { no: +P[i], body: head.split(/^\*\*(?:[ㄱ-ㅎ]|\d)\.\*\* /m)[0].trim(), units: U }, C = callouts(s);
+    for (const c of C) {
+      if (c.title.startsWith('모두 판정')) { const t0 = c.lines.join('\n'); q.key = keys(t0, /^- \*\*(\S+) ([OX])\*\* ?(.*)$/); q.src = c.lines[0]; }
+      else if (c.title.startsWith('조건을 바꿔')) { const [a, b] = split2(c); q.mut = { text: a.replace(/무엇이 뒤집히고[^\n]*/, '').trim(), key: keys(b, /^- \*\*(\S+) ([OX])\*\* ?(.*)$/) }; }
+      else { const [a, b] = split2(c); q.ex = { title: c.title, text: a.split(/^\*\*가\.\*\* /m)[0].trim(), units: [...a.matchAll(/^\*\*([가나다])\.\*\* (.*)$/gm)].map((m) => ({ k: m[1], s: m[2] })), key: keys(b, /^- \*\*([가나다]) ([^*]+)\*\* ?(.*)$/) }; }
+    }
+    if (!U.length || !q.key || U.some((u) => !q.key[u.k])) throw new Error(q.no + '번째 문항을 읽지 못했습니다');
+    out.push(q);
+  }
+  return out;
+}
+function parsePassage(t) {
+  const m = t.match(/^## 지문\s*\n+([\s\S]*?)\n+## 기록/m); if (!m) return null;
+  const c = callouts(t.slice(m.index + m[0].length)); return { paras: m[1].trim().split(/\n\n+/), tip: c.length ? c[c.length - 1].lines.join('\n') : '' };
+}
+function record(t, F) { // '- 항목 이름…:' 줄 뒤에 적는다. 이미 적은 것이 있으면 덧붙인다
+  const i = t.indexOf('## 기록'); if (i < 0) return t; let a = t.slice(0, i), b = t.slice(i);
+  for (const [k, v] of Object.entries(F)) {
+    if (!v) continue; const w = String(v).replace(/\s*\n\s*/g, ' / ');
+    b = b.replace(new RegExp('^(- ' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\n]*?:)([ \\t]*)([^\\n]*)$', 'm'), (_, h, _s, old) => h + ' ' + (old.trim() ? old.trim() + ' / ' : '') + w);
+  }
+  return a + b;
+}
+const LOGHEAD = '---\ntype: summary\ncreated: 2026-12-28\nsources: []\ntags: [wiki, leet/시간재기]\n---\n\n# 시간 재기 기록\n\n플러그인이 적는다. 표의 줄은 지우거나 고치지 않는다.\n\n| 날짜 | 회 | 종류 | 글 | 글자 | 읽기 초 | 맞음 | 모두 | 풀이 초 | 본 적 |\n|---|---|---|---|---|---|---|---|---|---|\n';
+const parseLog = (t) => [...t.matchAll(/^\| (\d{4}-\d\d-\d\d) \| (\d+) \| (기출|우리) \| ([^|]*) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (\d+) \| (예|아니요) \|$/gm)].map((m) => ({ day: m[1], no: +m[2], kind: m[3], src: m[4], n: +m[5], sec: +m[6], ok: +m[7], all: +m[8], qsec: +m[9], seen: m[10] === '예' }));
+function verdict(L) {
+  const D = new Set(L.filter((x) => x.seen).map((x) => x.no)), U = L.filter((x) => !D.has(x.no)), f = (k) => { const r = U.filter((x) => x.kind === k), s = (c) => r.reduce((a, x) => a + x[c], 0); return { c: r.length, sec: s('sec') / r.length, rate: s('ok') / s('all'), per: 1000 * s('sec') / s('n') }; };
+  const a = f('기출'), b = f('우리'); if (!a.c || !b.c) return { text: '아직 견줄 기록이 없습니다.' + (D.size ? ' 본 적 있는 글이 든 회는 계산에서 뺍니다.' : '') };
+  const r = b.sec / a.sec, d = b.rate - a.rate, p = b.per / a.per; let w;
+  if (b.c < 3) w = '아직 판정하기 이릅니다. 3회 이상 쌓이면 판정합니다.';
+  else if (r < 1.1 && d >= 0) w = '너무 가볍습니다. 더 무거운 글로 바꿔야 합니다.';
+  else if (d < -0.25 || r > 1.7) w = '너무 무겁습니다. 이대로면 연습이 막히니 가볍게 고쳐야 합니다.';
+  else if (r >= 1.1) w = '기출보다 알맞게 무겁습니다.';
+  else w = '시간은 비슷한데 더 틀립니다. 어느 진술에서 틀렸는지 봐야 합니다.';
+  return { text: `${w} 읽는 시간은 기출의 ${r.toFixed(2)}배(천 자당 ${p.toFixed(2)}배), 정답률은 기출 ${Math.round(a.rate * 100)}%, 우리 글 ${Math.round(b.rate * 100)}%입니다. ${b.c}회 기록이라 어림값입니다.`, r, d };
+}
+module.exports = { parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
+
+// 화면 ----------------------------------------------------------------------
+if (typeof require === 'function') {
+  const { Plugin, ItemView, MarkdownRenderer, Notice, TFile, Platform } = require('obsidian');
+  class V extends ItemView {
+    constructor(leaf, pl) { super(leaf); this.pl = pl; this.run = 0; }
+    getViewType() { return VT; }
+    getDisplayText() { return 'LEET 모래주머니'; }
+    getIcon() { return 'timer'; }
+    async onOpen() { await this.home(); }
+    async onClose() { this.stop(); }
+    stop() { if (this.tick) window.clearInterval(this.tick); this.tick = null; }
+    clear() { this.stop(); this.run++; this.contentEl.empty(); this.contentEl.addClass('lsb'); this.contentEl.scrollTop = 0; return this.contentEl; }
+    md(el, t, path) { return MarkdownRenderer.render(this.app, t, el, path || '', this); }
+    btn(el, t, f, cls) { const b = el.createEl('button', { text: t, cls: cls || '' }); b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; try { await f(b); } catch (e) { console.error(e); new Notice('LEET 모래주머니: ' + e.message, 8000); } finally { b.disabled = b.hasClass('lsb-off'); } }); return b; }
+    clock(el, limit, on) { // 앱을 잠깐 벗어나도 시계는 계속 간다
+      const bar = el.createDiv('lsb-bar'), s = bar.createSpan({ cls: 'lsb-time', text: '0:00' }), t0 = Date.now(); let hit = false;
+      const f = () => { const v = (Date.now() - t0) / 1000; s.setText(mmss(v)); if (limit && v >= limit && !hit) { hit = true; bar.addClass('lsb-over'); if (on) on(bar); } };
+      this.stop(); this.tick = window.setInterval(f, 250); return { bar, sec: () => Math.round((Date.now() - t0) / 1000), stop: () => { this.stop(); f(); } };
+    }
+    files(dir) { const p = nfc(ROOT + '/' + dir + '/'); return this.app.vault.getMarkdownFiles().filter((f) => nfc(f.path).startsWith(p)).sort((a, b) => (nfc(a.path) < nfc(b.path) ? -1 : 1)); }
+    fm(f) { return (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {}; }
+    async readTrial() { try { return JSON.parse(await this.app.vault.adapter.read(TRIAL)); } catch (e) { return null; } }
+    async readLog() { const a = this.app.vault.adapter; return (await a.exists(LOG)) ? a.read(LOG) : LOGHEAD; }
+
+    async home() {
+      const el = this.clear(), run = this.run, day = window.moment().format('YYYY-MM-DD'); el.createEl('h2', { text: 'LEET 모래주머니' });
+      const row = (box, f, go) => { const m = this.fm(f), r = box.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: (nfc(f.basename).match(/\d{4}-\d\d-\d\d/) || [''])[0].slice(5) + ' ' + (m['제목'] || nfc(f.basename)) + (m['완료'] ? ' ✓ ' + (m['초'] ? mmss(m['초']) : '') : '') }); this.btn(r, m['완료'] ? '다시' : '시작', () => go(f), m['완료'] ? '' : 'mod-cta'); };
+      const date = (f) => (nfc(f.basename).match(/\d{4}-\d\d-\d\d/) || [''])[0];
+      const sec = (title, dir, go) => {
+        const box = el.createDiv('lsb-box'); box.createEl('h3', { text: title }); const L = this.files(dir).filter((f) => date(f) && date(f) <= day), now = L.filter((f) => date(f) === day), late = L.filter((f) => date(f) < day && !this.fm(f)['완료'] && (dir !== '일별' || this.fm(f)['출처'] === '논문으로 만든 지문')).slice(-3);
+        if (!now.length && !late.length) box.createDiv({ text: '오늘 할 것이 없습니다.' }); now.forEach((f) => row(box, f, go)); if (late.length) { box.createDiv({ cls: 'lsb-dim', text: '밀린 것' }); late.forEach((f) => row(box, f, go)); }
+      };
+      sec('오늘 언어이해', '일별', (f) => this.passage(f)); sec('오늘 추리논증', '추리논증', (f) => this.reason(f));
+      const T = await this.readTrial(), L = parseLog(await this.readLog()); if (run !== this.run) return;
+      const box = el.createDiv('lsb-box'); box.createEl('h3', { text: '시간 재기: 기출과 견주기' });
+      if (!T) box.createDiv({ text: '시험지가 아직 없습니다. 동기화가 끝나면 나타납니다.' });
+      else {
+        const done = new Set(L.map((x) => x.no)), nx = T.sessions.findIndex((_, i) => !done.has(i + 1)); box.createDiv({ text: `${done.size}/${T.sessions.length}회 마침. 한 회에 글 두 편, 20분쯤 걸립니다. 어느 쪽이 기출인지는 다 푼 뒤에 보여 줍니다.` });
+        if (L.length) box.createDiv({ cls: 'lsb-verdict', text: verdict(L).text }); if (nx >= 0) this.btn(box, `${nx + 1}회 시작`, () => this.trial(T, nx, day), 'mod-cta');
+      }
+      const S = this.files('소재별').filter((f) => !this.fm(f)['완료']), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
+    }
+    async read(paras, path, title, cb, limit) { // 시작을 누르기 전에는 글을 보이지 않는다
+      const el = this.clear(); el.createEl('h3', { text: title }); el.createDiv({ text: `공백 빼고 ${sq(paras.join('')).toLocaleString()}자입니다. 시작을 누르면 글이 나오고 시계가 갑니다.` });
+      this.btn(el, '시작', async () => {
+        const e = this.clear(), run = this.run; let mark = null; const box = createDiv('lsb-text');
+        for (const [i, p] of paras.entries()) { const d = box.createDiv('lsb-para'); await this.md(d, p, path); d.addEventListener('click', () => { if (!c || !c.bar.hasClass('lsb-over') || mark) return; mark = i + 1; d.addClass('lsb-mark'); new Notice(`${mark}번째 문단으로 적었습니다. 이어서 끝까지 읽으세요.`); }); }
+        if (run !== this.run) return; const c = this.clock(e, limit, () => new Notice('4분 30초입니다. 지금 읽는 문단을 한 번 누르세요.', 6000)); e.appendChild(box);
+        this.btn(e, '다 읽음', async () => { c.stop(); await cb(c.sec(), mark); }, 'mod-cta lsb-wide');
+      }, 'mod-cta lsb-wide'); this.btn(el, '처음으로', () => this.home());
+    }
+    async save(f, fm, rec) { await this.app.vault.process(f, (t) => record(t, rec)); await this.app.fileManager.processFrontMatter(f, (m) => Object.assign(m, fm)); }
+
+    async passage(f) {
+      const P = parsePassage(await this.app.vault.read(f)); if (!P) { new Notice('지문이 없는 노트입니다. 노트를 엽니다.'); return this.app.workspace.getLeaf('tab').openFile(f); }
+      await this.read(P.paras, f.path, this.fm(f)['제목'] || nfc(f.basename), async (sec, mark) => {
+        const el = this.clear(); el.createEl('h3', { text: `${mmss(sec)}에 읽었습니다` }); el.createDiv({ text: '글을 보지 않고 떠올려 적습니다. 비워 두어도 됩니다.' }); const I = {};
+        for (const [k, h] of [['문단 키워드', `문단 ${P.paras.length}개를 한 단어씩`], ['주체', '누가 무엇을 주장하나'], ['인과', '무엇이 무엇을 부르나'], ['예외·단서', '다만, 그러나, 한하여'], ['10초 예측', '문제로 나올 곳']]) { el.createDiv({ cls: 'lsb-label', text: k }); I[k] = el.createEl('textarea', { attr: { rows: 2, placeholder: h } }); }
+        this.btn(el, '저장하고 맞춰 보기', async () => {
+          const R = { '걸린 시간': mmss(sec), '4분 30초에 멈춘 곳': mark ? mark + '번째 문단' : sec <= LIMIT ? '그 전에 다 읽음' : '' }; for (const k in I) R[k] = I[k].value.trim(); await this.save(f, { 초: sec, 완료: true }, R);
+          const e = this.clear(); e.createEl('h3', { text: '맞춰 보기' }); await this.md(e.createDiv('lsb-box'), P.tip, f.path); const d = e.createEl('details'); d.createEl('summary', { text: '글 다시 보기' }); await this.md(d.createDiv('lsb-text'), P.paras.join('\n\n'), f.path); this.btn(e, '처음으로', () => this.home(), 'mod-cta lsb-wide');
+        }, 'mod-cta lsb-wide');
+      }, LIMIT);
+    }
+    async judge(el, units, labels, path) { // 진술마다 단추. 다 고르면 답을 돌려준다
+      const A = {}, R = {}; for (const u of units) { const d = el.createDiv('lsb-unit'); await this.md(d, `**${u.k}.** ${u.s}`, path); const g = d.createDiv('lsb-choice'); R[u.k] = d; for (const l of labels) { const b = g.createEl('button', { text: l }); b.addEventListener('click', () => { if (A.locked) return; A[u.k] = l; g.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); b.addClass('lsb-on'); }); } }
+      return { A, all: () => units.every((u) => A[u.k]), grade: async (key) => { A.locked = true; let ok = 0; for (const u of units) { const good = A[u.k] === key[u.k].v; ok += good; R[u.k].addClass(good ? 'lsb-good' : 'lsb-bad'); await this.md(R[u.k].createDiv('lsb-why'), `**${good ? '맞음' : '틀림'}. 답 ${key[u.k].v}** ${key[u.k].why}`, path); } return ok; } };
+    }
+    async reason(f) {
+      const Q = parseReason(await this.app.vault.read(f)), W = []; let ok = 0, all = 0, sum = 0;
+      const step = async (i) => {
+        if (i >= Q.length) {
+          const el = this.clear(); el.createEl('h3', { text: `진술 ${all}개 중 ${ok}개 맞음, ${mmss(sum)}` }); el.createDiv({ text: W.length ? '틀린 것: ' + W.join(', ') : '모두 맞았습니다.' }); el.createDiv({ cls: 'lsb-label', text: '놓친 조건' }); const t = el.createEl('textarea', { attr: { rows: 3 } });
+          this.btn(el, '저장', async () => { await this.save(f, { 맞은판정: ok, 초: sum, 완료: true }, { '틀린 진술과 놓친 조건': [W.length ? W.join(', ') : '모두 맞음', t.value.trim()].filter(Boolean).join(' / ') }); new Notice('저장했습니다'); await this.home(); }, 'mod-cta lsb-wide'); return;
+        }
+        const q = Q[i], el = this.clear(), run = this.run, c = this.clock(el, 180); c.bar.createSpan({ text: `${i + 1} / ${Q.length}번째 문항` }); await this.md(el.createDiv('lsb-text'), q.body, f.path); const J = await this.judge(el, q.units, ['O', 'X', '모름'], f.path); if (run !== this.run) return;
+        const b = this.btn(el, '판정 끝', async () => {
+          if (!J.all()) { new Notice('아직 고르지 않은 진술이 있습니다'); return; } c.stop(); sum += c.sec(); b.remove(); const g = await J.grade(q.key); ok += g; all += q.units.length; q.units.forEach((u) => { if (J.A[u.k] !== q.key[u.k].v) W.push(`${q.no}번 ${u.k}`); }); await this.md(el.createDiv('lsb-dim'), q.src || '', f.path);
+          const part = async (title, text, units, labels, key, open) => {
+            const d = el.createEl('details', { cls: 'lsb-box' }); d.open = open; d.createEl('summary', { text: title }); await this.md(d.createDiv('lsb-text'), text, f.path); const K = await this.judge(d, units, labels, f.path); const x = this.btn(d, '맞춰 보기', async () => { if (!K.all()) { new Notice('아직 고르지 않은 진술이 있습니다'); return; } x.remove(); await K.grade(key); });
+          };
+          if (q.ex) await part(q.ex.title, q.ex.text, q.ex.units, q.ex.title.startsWith('새 증거') ? ['강화한다', '약화한다', '강화하지도 약화하지도 않는다'] : ['받아들인다', '거부한다', '글만으로는 정해지지 않는다'], q.ex.key, true);
+          if (q.mut) await part('조건을 바꿔 다시 판정한다' + (q.ex ? ' (시간이 남으면)' : ''), q.mut.text, q.units, ['O', 'X'], q.mut.key, !q.ex);
+          this.btn(el, i + 1 < Q.length ? '다음 문항' : '마치기', () => step(i + 1), 'mod-cta lsb-wide');
+        }, 'mod-cta lsb-wide');
+      };
+      await step(0);
+    }
+    async trial(T, no, day) {
+      const S = T.sessions[no], R = [];
+      const one = async (i) => {
+        if (i >= 2) {
+          const el = this.clear(); el.createEl('h3', { text: `${no + 1}회 결과` }); const seen = [];
+          for (const [j, x] of S.texts.entries()) { const r = R[j], b = el.createDiv('lsb-box'); b.createEl('h4', { text: `글 ${'가나'[j]}: ${x.kind} (${x.src})` }); b.createDiv({ text: `읽기 ${mmss(r.sec)}, 진술 ${x.items.length}개 중 ${r.ok}개 맞음, 풀이 ${mmss(r.qsec)}` }); const l = b.createEl('label'); seen[j] = l.createEl('input', { type: 'checkbox' }); l.appendText(' 전에 읽은 적이 있는 글이다'); const d = b.createEl('details'); d.createEl('summary', { text: '진술과 답 보기' }); for (const [k, it] of x.items.entries()) d.createDiv({ cls: r.A[k + 1] === (it.v ? 'O' : 'X') ? 'lsb-good' : 'lsb-bad', text: `${k + 1}. ${it.s} → 답 ${it.v ? 'O' : 'X'}, 내 답 ${r.A[k + 1]}. ${it.why}` }); }
+          this.btn(el, '저장', async () => {
+            const a = this.app.vault.adapter, L = S.texts.map((x, j) => `| ${day} | ${no + 1} | ${x.kind} | ${x.src.replace(/\|/g, ' ')} | ${x.n} | ${R[j].sec} | ${R[j].ok} | ${x.items.length} | ${R[j].qsec} | ${seen[j].checked ? '예' : '아니요'} |`).join('\n') + '\n', old = await this.readLog();
+            if (parseLog(old).some((x) => x.no === no + 1)) throw new Error('이 회는 이미 기록되어 있습니다'); await a.write(LOG, old.replace(/\n*$/, '\n') + L); new Notice('저장했습니다'); await this.home();
+          }, 'mod-cta lsb-wide'); return;
+        }
+        const x = S.texts[i], esc = (t) => t.replace(/([*_<>\[\]~`#|$\\])/g, '\\$1');
+        await this.read(x.psg.split('\n\n').map((p) => esc(p).replace(/^(\d+)\./, '$1\\.')), '', `${no + 1}회, 글 ${'가나'[i]}`, async (sec) => {
+          const el = this.clear(), c = this.clock(el, 180); el.createDiv({ text: '글을 보지 않고 판정합니다. 모르면 모름을 고릅니다.' }); const J = await this.judge(el, x.items.map((it, k) => ({ k: String(k + 1), s: esc(it.s) })), ['O', 'X', '모름'], '');
+          this.btn(el, i ? '마치기' : '다음 글', async () => { if (!J.all()) { new Notice('아직 고르지 않은 진술이 있습니다'); return; } c.stop(); R[i] = { sec, qsec: c.sec(), A: J.A, ok: x.items.filter((it, k) => J.A[k + 1] === (it.v ? 'O' : 'X')).length }; await one(i + 1); }, 'mod-cta lsb-wide');
+        }, 0);
+      };
+      await one(0);
+    }
+  }
+  // 기기 맞추기: 컴퓨터에서 켜 둔 플러그인을 보관함 안에 묶어 두면 동기화로 폰에 가고, 폰에서는 이 플러그인이 풀어 켠다
+  const PACK = ROOT + '/시간 재기/플러그인', LIST = PACK + '/목록.json', SELF = 'leet-sandbag', SKIP = ['remotely-save', 'auto-note-mover'], NAMES = ['manifest.json', 'main.js', 'styles.css', 'data.json'];
+  const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+  const secret = (t) => /"[^"]*(key|token|secret|password|credential)[^"]*"\s*:\s*"[^"]{12,}"/i.test(t);
+  async function pack(app) { // 컴퓨터: 바뀐 것만 다시 묶는다
+    const a = app.vault.adapter, dir = app.vault.configDir + '/plugins/', old = (await a.exists(LIST)) ? JSON.parse(await a.read(LIST)) : {}, L = {}; let n = 0;
+    for (const id of [...app.plugins.enabledPlugins].sort()) {
+      const m = app.plugins.manifests[id]; if (!m || m.isDesktopOnly || SKIP.includes(id)) continue; const T = {};
+      for (const f of NAMES) { const p = dir + id + '/' + f; if (!(await a.exists(p))) continue; const t = await a.read(p); if (f === 'data.json' && (id === SELF || secret(t))) continue; T[f] = t; }
+      if (!T['main.js'] || !T['manifest.json']) continue; const H = {}; for (const f in T) H[f] = await sha(T[f]); const ver = JSON.parse(T['manifest.json']).version; L[id] = { version: ver, files: H };
+      const o = old[id] && old[id].files; if (o && old[id].version === ver && NAMES.every((f) => f === 'data.json' ? !!o[f] === !!H[f] : o[f] === H[f])) { L[id] = old[id]; continue; } // 설정만 바뀐 것은 다시 보내지 않는다
+      if (!(await a.exists(PACK + '/' + id))) await a.mkdir(PACK + '/' + id); for (const f in T) await a.write(PACK + '/' + id + '/' + f, T[f]); n++;
+    }
+    const t = JSON.stringify(L, null, 1); if (t !== JSON.stringify(old, null, 1)) await a.write(LIST, t); return n;
+  }
+  const older = (x, y) => { const p = (v) => String(v).split('.').map((e) => parseInt(e) || 0), a = p(x), b = p(y); for (let i = 0; i < 4; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return false; };
+  async function unpack(app) { // 폰: 다 내려온 것만 푼다. 이미 있는 설정과 학습 기록은 덮지 않는다
+    const a = app.vault.adapter, dir = app.vault.configDir + '/plugins/', out = { done: [], wait: [], self: false }; if (!(await a.exists(LIST))) return out; const L = JSON.parse(await a.read(LIST));
+    for (const id of Object.keys(L).sort((x) => (x === SELF ? 1 : -1))) {
+      const d = dir + id + '/', now = (await a.exists(d + 'main.js')) ? await sha(await a.read(d + 'main.js')) : '', cur = app.plugins.manifests[id], same = now === L[id].files['main.js']; if (same && app.plugins.enabledPlugins.has(id)) continue; if (cur && !same && older(L[id].version, cur.version)) continue;
+      const T = {}; let ok = true; for (const f in L[id].files) { const p = PACK + '/' + id + '/' + f; const t = (await a.exists(p)) ? await a.read(p) : ''; if ((await sha(t)) !== L[id].files[f] && f !== 'data.json') ok = false; T[f] = t; } if (!ok) { out.wait.push(id); continue; }
+      if (!(await a.exists(d))) await a.mkdir(d.slice(0, -1)); for (const f in T) { if (f === 'data.json' && (!T[f] || (await a.exists(d + f)))) continue; await a.write(d + f, T[f]); }
+      if (id === SELF) { out.self = true; continue; }
+      if (app.plugins.plugins[id]) await app.plugins.disablePlugin(id); await app.plugins.loadManifests(); await app.plugins.enablePluginAndSave(id); (app.plugins.plugins[id] ? out.done : out.wait).push(id);
+    }
+    return out;
+  }
+  module.exports = class extends Plugin {
+    async match(say) {
+      if (this.busy) return; this.busy = true;
+      try {
+        if (!Platform.isMobile) { const n = await pack(this.app); if (say) new Notice(n ? `플러그인 ${n}개를 새로 묶었습니다. 동기화되면 폰에 깔립니다.` : '이미 맞춰져 있습니다.'); return; }
+        const v = this.app.workspace.getLeavesOfType(VT)[0]; if (v && v.view.tick) return; // 푸는 중에는 건드리지 않는다
+        const r = await unpack(this.app); if (r.done.length) new Notice('컴퓨터와 맞췄습니다: ' + r.done.join(', '), 8000); else if (say) new Notice(r.wait.length ? '아직 덜 내려왔습니다. 동기화한 뒤 저절로 다시 합니다: ' + r.wait.join(', ') : '이미 맞춰져 있습니다.', 8000);
+        if (r.self) { const pl = this.app.plugins; window.setTimeout(async () => { await pl.disablePlugin(SELF); await pl.loadManifests(); await pl.enablePlugin(SELF); new Notice('LEET 모래주머니를 새 판으로 바꿨습니다'); }, 500); }
+      } catch (e) { console.error(e); if (say) new Notice('기기 맞추기 실패: ' + e.message, 8000); } finally { this.busy = false; }
+    }
+    async onload() {
+      this.tools = { pack, unpack, parseLog, verdict };
+      this.addCommand({ id: 'match', name: '기기 맞추기(플러그인)', callback: () => this.match(true) }); this.app.workspace.onLayoutReady(() => { this.registerInterval(window.setInterval(() => this.match(false), 300000)); window.setTimeout(() => this.match(false), 20000); });
+      this.registerView(VT, (l) => new V(l, this)); this.addRibbonIcon('timer', 'LEET 모래주머니', () => this.open()); this.addCommand({ id: 'open', name: '열기', callback: () => this.open() });
+      this.addCommand({ id: 'start-note', name: '지금 노트로 시작', checkCallback: (chk) => { const f = this.app.workspace.getActiveFile(), p = f && nfc(f.path), ok = f instanceof TFile && f.extension === 'md' && p.startsWith(nfc(ROOT + '/')) && /\/(일별|소재별|추리논증)\//.test(p); if (ok && !chk) this.open().then((v) => (p.includes('/추리논증/') ? v.reason(f) : v.passage(f))).catch((e) => new Notice(e.message)); return ok; } });
+    }
+    async open() { const w = this.app.workspace; let l = w.getLeavesOfType(VT)[0]; if (!l) { l = w.getLeaf('tab'); await l.setViewState({ type: VT, active: true }); } await w.revealLeaf(l); return l.view; }
+  };
+}

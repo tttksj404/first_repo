@@ -1,7 +1,7 @@
 """추리논증 모래주머니를 옵시디언에 넣는다. 하루 세 문항, 평일 순서대로. 이미 있는 날의 노트는 건드리지 않고 뒤에만 붙인다. python reaspub117.py [write]"""
 import hashlib, json, re, sys, pathlib, random, unicodedata as U
 H = pathlib.Path.home(); W = H/'.cache/leet_work/reas116/out'; V = H/'Library/Mobile Documents/iCloud~md~obsidian/Documents/note'; B = V/'03. Knowledge/LEET 200일 읽기'; O = B/'추리논증'; SH = json.loads((W.parent/'shown.json').read_text()) if (W.parent/'shown.json').exists() else {}; ky = lambda t: hashlib.md5(t.encode()).hexdigest()[:8]; PL = H/'.cache/leet_work/reas116/plan.json'
-WR = sys.argv[1:] == ['write']; YRS = ['2024', '2021', '2020', '2019', '2018', '2017']; D = {y: json.loads(p.read_text()) for y in YRS if (p := W/f'{y}.json').exists()}
+WR = sys.argv[1:] == ['write']; YRS = ['2024', '2023', '2022', '2021', '2020', '2019', '2018', '2017']; D = {y: json.loads(p.read_text()) for y in YRS if (p := W/f'{y}.json').exists()}
 esc = lambda t: re.sub(r'([*_<>]|\[(?=\[)|(?<=\[)\[|~(?=~))', r'\\\1', t); ox = lambda b: 'O' if b else 'X'; wy = lambda w: esc(re.sub(r'\bTrue\b|참\(O\)', 'O', re.sub(r'\bFalse\b', 'X', re.sub(r'(?<=[TF])(rue|alse)(?=[가-힣])', lambda m: m[0]+' ', w))).replace('O 로', 'O로').replace('X 로', 'X로').replace('X 에서', 'X에서').replace('O 에서', 'O에서'))
 def para(t): return '\n\n'.join(re.sub(r'^(\d+)\.', r'\1\\.', esc(x.strip())) for x in t.split('\n') if x.strip())
 def quote(t, k=1): return '\n'.join(('> '*k+x).rstrip() for x in t.split('\n'))

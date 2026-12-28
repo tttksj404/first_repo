@@ -6,7 +6,7 @@ A = sys.argv[:]; sys.argv = ['x', 'none', A[1], A[2]]; import duel113 as D; sys.
 k, q1, b = D.k, D.q1, D.b; W = b.R/'reas116'; [(W/d).mkdir(parents=True, exist_ok=True) for d in ('w', 'out')]; YR = A[3]; K = int(A[4]) if len(A) > 4 else 12; TH = int(A[5]) if len(A) > 5 else 18
 V = pathlib.Path.home()/'Library/Mobile Documents/iCloud~md~obsidian/Documents/note/02. Resources/LEET/01. 기출 텍스트화'; n = lambda s: U.normalize('NFC', str(s))
 F = [f for d in V.iterdir() if n(d.name).startswith(YR+'학년도 추리') for f in d.glob('*.md') if '짝' not in n(f.name)]; KF = next(f for f in F if '정답' in n(f.name)); TF = next(f for f in F if '정답' not in n(f.name))
-KEY = {int(a): '①②③④⑤'.index(c)+1 for a, c in (re.findall(r'(?m)^(\d+): ?([①-⑤])', KF.read_text()) or re.findall(r'(\d+) \|\s*([①-⑤])', KF.read_text()))}; raw = TF.read_text(); raw = raw[raw.find('## 추출 텍스트')+8:]; IT = {}; p = 0
+KEY = {int(a): '①②③④⑤'.index(c)+1 for a, c in (re.findall(r'(?m)^(\d+): ?([①-⑤])', KF.read_text()) or re.findall(r'(\d+) \|\s*([①-⑤])', KF.read_text()))}; PT = b.R/f'page121/{YR}.txt'; raw = PT.read_text() if PT.exists() else TF.read_text(); raw = raw if PT.exists() else raw[raw.find('## 추출 텍스트')+8:]; IT = {}; p = 0
 for i in range(1, 41):
     m = re.search(rf'(?m)^\s*\**{i}\s*\. ?(?!\d)', raw[p:]); 
     if not m: continue
