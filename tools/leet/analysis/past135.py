@@ -24,5 +24,6 @@ for n in ('verbal', 'reason'):
 q = lambda n: sum(len(x['items']) for x in R[n]); print('언어', len(R['verbal']), q('verbal'), '추리', len(R['reason']), dict(C.Counter(x['id'][1:5] for x in R['reason'])))
 print('정답 번호', [C.Counter(e['ans'] for x in R[n] for e in x['items']) for n in R], '까닭 없음', sum(w is None for n in R for x in R[n] for e in x['items'] for w in e['why']))
 print('갈래 볼 것', len(ODD), ODD[:8])
+R['verbal'].sort(key=lambda x: int(x['id'][1:5]) < 2013)  # 2009~2012학년도는 뒤에 둔다. 앞 순서는 그대로
 R['reason'].sort(key=lambda x: (x['id'][1:5] == '2009', x['id'][1:5], int(x['id'].split('_')[1])))  # 가장 오래된 해는 시간이 남을 때 푼다
 if sys.argv[1:] == ['write']: f = V/'시간 재기/기출.json'; f.write_text(json.dumps(R, ensure_ascii=False)); print(f.stat().st_size)
