@@ -1,6 +1,7 @@
 """기출 다섯 선지 연습을 주간 일정과 실전 점검 노트에 넣는다. python sched136.py write"""
 import sys, json, datetime as D, pathlib
 V = pathlib.Path.home()/'Library/Mobile Documents/iCloud~md~obsidian/Documents/note/03. Knowledge'; B = V/'LEET 200일 읽기'; E = json.loads((B/'시간 재기/기출.json').read_text())
+n9 = sum(x['id'][1:5] == '2009' for x in E['reason'])
 nv, nr, qv = len(E['verbal']), len(E['reason']), sum(len(x['items']) for x in E['verbal'])
 def end(s, n, ok):  # 하루 한 번씩 n번이면 끝나는 날
     d = s
@@ -8,7 +9,7 @@ def end(s, n, ok):  # 하루 한 번씩 n번이면 끝나는 날
         n -= ok(d)
         if n <= 0: return d
         d += D.timedelta(1)
-ve = end(D.date(2026, 12, 29), nv, lambda d: d.weekday() in (1, 3)); re_ = end(D.date(2027, 4, 8), -(-nr//3), lambda d: d.weekday() < 5); f = lambda d: f'{d.month}/{d.day}'
+ve = end(D.date(2026, 12, 29), nv, lambda d: d.weekday() in (1, 3)); re_ = end(D.date(2027, 4, 8), -(-(nr-n9)//3), lambda d: d.weekday() < 5); f = lambda d: f'{d.month}/{d.day}'
 def sub(t, a, b): assert t.count(a) == 1, (t.count(a), a[:50]); return t.replace(a, b)
 p0 = B/'00. 오늘 읽기.md'; t = p0.read_text()
 t = sub(t, '| 월~금 | 논문으로 만든 기출형 지문 한 편. 기출보다 조금 길고, 뒤로 갈수록 어려워진다 |', '| 월·수·금 | 논문으로 만든 기출형 지문 한 편. 기출보다 조금 길고, 뒤로 갈수록 어려워진다 |\n| 화·목 | 기출 다섯 선지 한 묶음(아래). 시간이 남으면 그날 지문도 읽는다 |')
@@ -29,7 +30,7 @@ t = sub(t, '## 요일\n', f'''## 기출 다섯 선지
 p5 = B/'05. 실전 점검.md'; u = p5.read_text(); a = u.index('## 4월 8일부터의 추리논증'); b = u.index('## 이 자료에 없는 것')
 u = u[:a]+f'''## 4월 8일부터의 추리논증
 
-매일 풀던 추리논증 노트는 4월 7일에 끝난다. 4월 8일부터는 플러그인의 `기출 다섯 선지`에서 평일마다 세 문항을 푼다. 2009학년도에서 시작해 요즘 문항으로 올라가고, 모두 {nr}문항이라 {f(re_)}에 끝난다.
+매일 풀던 추리논증 노트는 4월 7일에 끝난다. 4월 8일부터는 플러그인의 `기출 다섯 선지`에서 평일마다 세 문항을 푼다. 2010학년도에서 시작해 요즘 문항으로 올라가고, {nr-n9}문항이라 {f(re_)}에 끝난다. 시간이 남으면 2009학년도 {n9}문항이 이어서 나온다.
 
 표나 그림이 있어야 풀리는 문항은 빠져 있다. 이런 문항은 실전 점검 때 PDF로 푼다.
 
