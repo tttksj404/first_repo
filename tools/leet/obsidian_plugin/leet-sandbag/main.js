@@ -35,7 +35,11 @@ function parseReason(t) {
 }
 function parsePassage(t) {
   const m = t.match(/^## 지문\s*\n+([\s\S]*?)\n+## 기록/m); if (!m) return null;
-  const c = callouts(t.slice(m.index + m[0].length)); return { paras: m[1].trim().split(/\n\n+/), tip: c.length ? c[c.length - 1].lines.join('\n') : '' };
+  const c = callouts(t.slice(m.index + m[0].length)), P = { paras: m[1].trim().split(/\n\n+/), tip: c.length ? c[c.length - 1].lines.join('\n') : '' };
+  const q = c.find((x) => x.title.startsWith('글을 덮고')), a = c.find((x) => x.title.startsWith('적은 것과'));
+  if (q) { const [u, k] = split2(q); P.quiz = { units: [...u.matchAll(/^\*\*(\d)\.\*\* (.*)$/gm)].map((x) => ({ k: x[1], s: x[2] })), key: keys(k, /^- \*\*(\d) ([OX])\*\* ?(.*)$/) }; }
+  if (a) { P.answer = {}; let g = ''; for (const l of a.lines) { const h = l.match(/^\*\*(문단|주체|인과|예외)\*\*$/); if (h) P.answer[g = h[1]] = []; else if (g && l.startsWith('- ')) P.answer[g].push(l.slice(2)); } }
+  return P;
 }
 function record(t, F) { // '- 항목 이름…:' 줄 뒤에 적는다. 이미 적은 것이 있으면 덧붙인다
   const i = t.indexOf('## 기록'); if (i < 0) return t; let a = t.slice(0, i), b = t.slice(i);
@@ -58,7 +62,13 @@ function verdict(L) {
   else w = '시간은 비슷한데 더 틀립니다. 어느 진술에서 틀렸는지 봐야 합니다.';
   return { text: `${w} 읽는 시간은 기출의 ${r.toFixed(2)}배(천 자당 ${p.toFixed(2)}배), 정답률은 기출 ${Math.round(a.rate * 100)}%, 우리 글 ${Math.round(b.rate * 100)}%입니다. ${b.c}회 기록이라 어림값입니다.`, r, d };
 }
-module.exports = { parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
+const HOWTO = { 주체: '주장이 나올 때마다 누구 말인지, 앞사람과 어디서 갈리는지 붙여 읽으세요.', 인과: '변화가 나오면 무엇이 늘 때 무엇이 어떻게 되는지 방향을 한 번 말하고 넘어가세요.', 예외: "'다만', '~한 경우에만'이 나오면 1초 멈추고 결론이 어떻게 바뀌는지 확인하세요.", 잇기: '문단이 바뀔 때 앞 문단의 무엇을 받아 말하는지 먼저 찾으세요.', 문단: '문단 끝마다 멈추고 한마디로 줄이세요.' };
+function weakness(L) { // 갈래마다 놓친 편수를 세어 가장 잦은 것과 까닭을 말한다
+  const n = {}, w = { '못 봄': 0, '잘못 이음': 0 }; let ok = 0; for (const m of L) { ok += m['맞은진술']; const miss = [].concat(m['놓친것'] || []); new Set([...[].concat(m['틀린갈래'] || []), ...miss.map((x) => x.split(' ')[0])]).forEach((k) => { n[k] = (n[k] || 0) + 1; }); miss.forEach((x) => { const c = x.slice(x.indexOf(' ') + 1); if (c in w) w[c]++; }); }
+  const [k] = Object.keys(n).sort((a, b) => n[b] - n[a]), o = [`진술은 평균 6개 중 ${(ok / L.length).toFixed(1)}개 맞았습니다.`]; if (!k) return [...o, '놓친 것이 없습니다. 더 무거운 글(★★★)로 올려도 됩니다.'];
+  o.push(`가장 자주 놓친 것은 ${k}입니다(${L.length}편 중 ${n[k]}편). ${HOWTO[k] || ''}`); if (w['못 봄'] + w['잘못 이음'] >= 5) o.push(w['못 봄'] >= w['잘못 이음'] ? `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도를 조금 늦추세요.` : `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도보다 문단 사이 관계를 확인하세요.`); return o;
+}
+module.exports = { weakness, parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
 
 // 화면 ----------------------------------------------------------------------
 if (typeof require === 'function') {
@@ -101,6 +111,7 @@ if (typeof require === 'function') {
         if (L.length) box.createDiv({ cls: 'lsb-verdict', text: verdict(L).text }); if (nx >= 0) this.btn(box, `${nx + 1}회 시작`, () => this.trial(T, nx, day), 'mod-cta');
       }
       const seen = new Set(L.map((x) => x.no)), hold = new Set(T ? T.sessions.flatMap((q, i) => (seen.has(i + 1) ? [] : q.texts.map((t) => nfc(t.src)))) : []); // 아직 안 푼 시험지의 글은 미리 보여 주지 않는다
+      this.weak(el);
       const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = el.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
     }
     async read(paras, path, title, cb, limit) { // 시작을 누르기 전에는 글을 보이지 않는다
@@ -119,11 +130,37 @@ if (typeof require === 'function') {
       await this.read(P.paras, f.path, this.fm(f)['제목'] || nfc(f.basename), async (sec, mark) => {
         const el = this.clear(); el.createEl('h3', { text: `${mmss(sec)}에 읽었습니다` }); el.createDiv({ text: '글을 보지 않고 떠올려 적습니다. 비워 두어도 됩니다.' }); const I = {};
         for (const [k, h] of [['문단 키워드', `문단 ${P.paras.length}개를 한 단어씩`], ['주체', '누가 무엇을 주장하나'], ['인과', '무엇이 무엇을 부르나'], ['예외·단서', '다만, 그러나, 한하여'], ['10초 예측', '문제로 나올 곳']]) { el.createDiv({ cls: 'lsb-label', text: k }); I[k] = el.createEl('textarea', { attr: { rows: 2, placeholder: h } }); }
-        this.btn(el, '저장하고 맞춰 보기', async () => {
+        this.btn(el, '저장하고 확인하기', async () => {
           const R = { '걸린 시간': mmss(sec), '4분 30초에 멈춘 곳': mark ? mark + '번째 문단' : sec <= LIMIT ? '그 전에 다 읽음' : '' }; for (const k in I) R[k] = I[k].value.trim(); await this.save(f, { 초: sec, 완료: true }, R);
+          if (P.quiz && P.answer) return this.check(f, P, I);
           const e = this.clear(); e.createEl('h3', { text: '맞춰 보기' }); await this.md(e.createDiv('lsb-box'), P.tip, f.path); const d = e.createEl('details'); d.createEl('summary', { text: '글 다시 보기' }); await this.md(d.createDiv('lsb-text'), P.paras.join('\n\n'), f.path); this.btn(e, '처음으로', () => this.home(), 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');
       }, LIMIT);
+    }
+    // 적은 것 확인: 글을 덮은 채 O, X를 풀고, 답과 나란히 놓고 놓친 까닭을 고른다
+    async check(f, P, I) {
+      for (const k in I) I[k] = typeof I[k] === 'string' ? I[k] : I[k].value.trim(); const el = this.clear(), run = this.run; el.createEl('h3', { text: '1. 글을 덮고 판정' }); el.createDiv({ cls: 'lsb-dim', text: '기억으로만 고릅니다. 찍지 말고 모르면 모름을 고릅니다.' });
+      const J = await this.judge(el, P.quiz.units, ['O', 'X', '모름'], f.path); if (run !== this.run) return;
+      const b = this.btn(el, '채점', async () => {
+        if (!J.all()) { new Notice('아직 고르지 않은 진술이 있습니다'); return; } b.remove(); const ok = await J.grade(P.quiz.key), W = P.quiz.units.filter((u) => J.A[u.k] !== P.quiz.key[u.k].v), kd = (u) => (P.quiz.key[u.k].why.match(/^(\S+), /) || [0, ''])[1];
+        await this.save(f, { 맞은진술: ok, 틀린갈래: [...new Set(W.map(kd))].filter(Boolean) }, {}); el.createEl('h3', { text: `${P.quiz.units.length}개 중 ${ok}개 맞음` }); this.btn(el, '적은 것 확인하기', () => this.compare(f, P, I, ok, W.map((u) => `${u.k}번(${kd(u)})`)), 'mod-cta lsb-wide');
+      }, 'mod-cta lsb-wide');
+    }
+    async compare(f, P, I, ok, wrong) {
+      const el = this.clear(), M = {}, S = { 문단: '문단 키워드', 주체: '주체', 인과: '인과', 예외: '예외·단서' }; el.createEl('h3', { text: '2. 적은 것과 답 견주기' }); el.createDiv({ cls: 'lsb-dim', text: '뜻이 같으면 적은 것입니다. 낱말이 달라도 됩니다. 문단은 놓친 것만 누르고, 나머지는 줄마다 고릅니다.' });
+      for (const g in S) {
+        const d = el.createDiv('lsb-box'); d.createEl('h4', { text: S[g] }); d.createDiv({ cls: 'lsb-label', text: '내가 적은 것' }); d.createDiv({ text: I[S[g]] || '(비워 둠)' }); d.createDiv({ cls: 'lsb-label', text: '답' });
+        for (const [i, t] of (P.answer[g] || []).entries()) { const u = d.createDiv('lsb-unit'), id = g + (i + 1); await this.md(u, t, f.path); const c = u.createDiv('lsb-choice'); for (const l of g === '문단' ? ['못 봄', '잘못 이음'] : ['적었다', '못 봄', '잘못 이음']) { const b = c.createEl('button', { text: l }); b.addEventListener('click', () => { const off = M[id] === l; c.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); if (off) delete M[id]; else { M[id] = l; b.addClass('lsb-on'); } }); } if (g !== '문단') M['!' + id] = 1; }
+      }
+      const d = el.createEl('details', { cls: 'lsb-box' }); d.createEl('summary', { text: '글 다시 보기 (문단 번호)' }); await this.md(d.createDiv('lsb-text'), P.paras.map((x, i) => `**${i + 1}문단** ${x}`).join('\n\n'), f.path); const h = el.createEl('details', { cls: 'lsb-box' }); h.createEl('summary', { text: '붙들기 어려운 관계와 스스로 내릴 판단' }); await this.md(h.createDiv(), P.tip, f.path);
+      this.btn(el, '저장하고 마치기', async () => {
+        const no = Object.keys(M).filter((k) => k[0] === '!' && !M[k.slice(1)]); if (no.length) { new Notice(`아직 고르지 않은 줄이 ${no.length}개 있습니다`); return; } const X = Object.keys(M).filter((k) => k[0] !== '!' && M[k] !== '적었다');
+        await this.save(f, { 놓친것: X.map((k) => `${k.replace(/\d+$/, '')} ${M[k]}`) }, { '다시 읽고 확인한 것': `진술 ${ok}/${P.quiz.units.length}${wrong.length ? ', 틀린 것 ' + wrong.join(' ') : ''}${X.length ? ' / ' + X.map((k) => `${k} ${M[k]}`).join(', ') : ' / 빠뜨린 것 없음'}` }); new Notice('저장했습니다'); await this.home();
+      }, 'mod-cta lsb-wide');
+    }
+    weak(el) { // 최근 열 편에서 자주 놓친 것
+      const L = [...this.files('일별'), ...this.files('소재별')].map((f) => ({ m: this.fm(f), t: f.stat.mtime })).filter((x) => x.m['완료'] && typeof x.m['맞은진술'] === 'number').sort((a, b) => b.t - a.t).slice(0, 10).map((x) => x.m); if (L.length < 3) return;
+      const t = weakness(L), b = el.createDiv('lsb-box'); b.createEl('h3', { text: `최근 ${L.length}편에서 볼 것` }); t.forEach((x) => b.createDiv({ text: x }));
     }
     async judge(el, units, labels, path) { // 진술마다 단추. 다 고르면 답을 돌려준다
       const A = {}, R = {}; for (const u of units) { const d = el.createDiv('lsb-unit'); await this.md(d, `**${u.k}.** ${u.s}`, path); const g = d.createDiv('lsb-choice'); R[u.k] = d; for (const l of labels) { const b = g.createEl('button', { text: l }); b.addEventListener('click', () => { if (A.locked) return; A[u.k] = l; g.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); b.addClass('lsb-on'); }); } }
