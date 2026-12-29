@@ -372,12 +372,16 @@ if (typeof require === 'function') {
         if (r.self) { const pl = this.app.plugins; window.setTimeout(async () => { await pl.disablePlugin(SELF); await pl.loadManifests(); await pl.enablePlugin(SELF); new Notice('LEET 모래주머니를 새 판으로 바꿨습니다'); }, 500); }
       } catch (e) { console.error(e); if (say) new Notice('기기 맞추기 실패: ' + e.message, 8000); } finally { this.busy = false; }
     }
+    async boot() { // 시작 화면 플러그인은 이 플러그인이 켜지기 전에 명령을 부르고 지나간다. 그 설정이 LEET를 가리키면 앱을 켤 때 한 번 직접 연다
+      if (window.leetBooted) return; window.leetBooted = true;
+      try { await first(this.app); const p = this.app.vault.configDir + '/plugins/homepage/data.json', a = this.app.vault.adapter; if (!(await a.exists(p))) return; const D = JSON.parse(await a.read(p)); if (!Object.values(D.homepages || {}).some((h) => h.openOnStartup && (h.commands || []).some((c) => c.id === SELF + ':open'))) return; await new Promise((z) => window.setTimeout(z, 600)); await this.open(); } catch (e) { console.error(e); }
+    }
     async onload() {
       this.tools = { pack, unpack, parseLog, verdict };
-      this.addCommand({ id: 'match', name: '기기 맞추기(플러그인)', callback: () => this.match(true) }); this.app.workspace.onLayoutReady(() => { this.registerInterval(window.setInterval(() => this.match(false), 300000)); window.setTimeout(() => this.match(false), 20000); });
+      this.addCommand({ id: 'match', name: '기기 맞추기(플러그인)', callback: () => this.match(true) }); this.app.workspace.onLayoutReady(() => { this.boot(); this.registerInterval(window.setInterval(() => this.match(false), 300000)); window.setTimeout(() => this.match(false), 20000); });
       this.registerView(VT, (l) => new V(l, this)); this.addRibbonIcon('timer', 'LEET 모래주머니', () => this.open()); this.addCommand({ id: 'open', name: '열기', callback: () => this.open() });
       this.addCommand({ id: 'start-note', name: '지금 노트로 시작', checkCallback: (chk) => { const f = this.app.workspace.getActiveFile(), p = f && nfc(f.path), ok = f instanceof TFile && f.extension === 'md' && p.startsWith(nfc(ROOT + '/')) && /\/(일별|소재별|추리논증)\//.test(p); if (ok && !chk) this.open().then((v) => (p.includes('/추리논증/') ? v.reason(f) : v.passage(f))).catch((e) => new Notice(e.message)); return ok; } });
     }
-    async open() { const w = this.app.workspace; let l = w.getLeavesOfType(VT)[0]; if (!l) { l = w.getLeaf('tab'); await l.setViewState({ type: VT, active: true }); } await w.revealLeaf(l); return l.view; }
+    async open() { const w = this.app.workspace; let l = w.getLeavesOfType(VT)[0]; if (!l) { l = w.getLeaf('tab'); await l.setViewState({ type: VT, active: true }); } await w.revealLeaf(l); w.setActiveLeaf(l, { focus: true }); return l.view; }
   };
 }
