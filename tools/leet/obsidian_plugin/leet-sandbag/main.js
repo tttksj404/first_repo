@@ -125,6 +125,8 @@ if (typeof require === 'function') {
         if (!now.length && !late.length) box.createDiv({ text: '오늘 할 것이 없습니다.' }); now.forEach((f) => row(box, f, go)); if (late.length) { box.createDiv({ cls: 'lsb-dim', text: '밀린 것' }); late.forEach((f) => row(box, f, go)); }
       };
       sec('오늘 언어이해', '일별', (f) => this.passage(f)); sec('오늘 추리논증', '추리논증', (f) => this.reason(f));
+      const nf = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/06. 기출형 문항 시험판.md'));
+      if (nf) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf), 'mod-cta'); }
       await this.examBox(el, run, day); if (run !== this.run) return;
       const T = await this.readTrial(), L = parseLog(await this.readLog()); if (run !== this.run) return;
       const box = el.createDiv('lsb-box'); box.createEl('h3', { text: '시간 재기: 기출과 견주기' });
