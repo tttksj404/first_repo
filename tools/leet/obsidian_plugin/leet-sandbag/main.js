@@ -355,10 +355,17 @@ if (typeof require === 'function') {
     }
     return out;
   }
+  async function first(app) { // 앱을 켜면 GSAT 대신 LEET 첫 화면. 기기마다 한 번만 바꾸고, 뒤에 사용자가 되돌리면 건드리지 않는다
+    const KEY = 'leet-sandbag-first', p = app.vault.configDir + '/plugins/homepage/data.json', a = app.vault.adapter; if (app.loadLocalStorage(KEY) || !(await a.exists(p))) return false;
+    const D = JSON.parse(await a.read(p)); let n = 0; for (const h of Object.values(D.homepages || {})) for (const c of h.commands || []) if (c.id === 'gsat-sprint:open-gsat-sprint') { c.id = SELF + ':open'; n++; }
+    if (n) { const on = !!app.plugins.plugins.homepage; if (on) await app.plugins.disablePlugin('homepage'); await a.write(p, JSON.stringify(D, null, 2)); if (on) await app.plugins.enablePlugin('homepage'); }
+    app.saveLocalStorage(KEY, 1); return n > 0;
+  }
   module.exports = class extends Plugin {
     async match(say) {
       if (this.busy) return; this.busy = true;
       try {
+        if (await first(this.app)) new Notice('이제 앱을 켜면 LEET가 먼저 뜹니다', 6000);
         if (!Platform.isMobile) { const n = await pack(this.app); if (say) new Notice(n ? `플러그인 ${n}개를 새로 묶었습니다. 동기화되면 폰에 깔립니다.` : '이미 맞춰져 있습니다.'); return; }
         const v = this.app.workspace.getLeavesOfType(VT)[0]; if (v && v.view.tick) return; // 푸는 중에는 건드리지 않는다
         const r = await unpack(this.app); if (r.done.length) new Notice('컴퓨터와 맞췄습니다: ' + r.done.join(', '), 8000); else if (say) new Notice(r.wait.length ? '아직 덜 내려왔습니다. 동기화한 뒤 저절로 다시 합니다: ' + r.wait.join(', ') : '이미 맞춰져 있습니다.', 8000);
