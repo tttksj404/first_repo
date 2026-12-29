@@ -195,4 +195,7 @@
 
 ## 앱을 켜면 LEET가 먼저 (0.6.4, 2026-12-29)
 - homepage 설정의 명령을 `leet-sandbag:open`으로 바꾸고(기기마다 한 번), 앱을 켤 때 플러그인이 직접 첫 화면을 연다. 설정만 바꿨을 때는 다시 켜도 GSAT이 앞에 있었다. 화면을 보여 주기만 하고 앞 탭으로 삼지 않은 것도 함께 고쳤다.
-- 맥에서 GSAT을 띄운 채 두 번 다시 켜서 LEET가 앞에 오는 것을 확인했다. 되돌리려면 homepage 설정에서 명령을 GSAT으로 바꾼다. 옛 설정 사본은 `~/obsidian_note_backup_20261229/homepage_data.json`. 폰은 아직 확인 전이다.
+- 맥에서 GSAT을 띄운 채 두 번 다시 켜서 LEET가 앞에 오는 것을 확인했다. 되돌리려면 homepage 설정에서 명령을 GSAT으로 바꾼다. 옛 설정 사본은 `~/obsidian_note_backup_20261229/homepage_data.json`. 실제 폰은 아직 확인 전이다.
+- 폰 모드 재현(맥의 `app.emulateMobile(true)`): 옛 판 0.5.0과 GSAT 시작 설정으로 되돌려 놓고 켰더니 45초 안에 0.6.4로 바뀌고 시작 설정도 LEET로 넘어갔다. GSAT이 앞에 있던 상태에서 다시 켜도 LEET가 앞에 왔다. 단, 두 번째 시험은 homepage 플러그인을 끄고 했다. homepage가 폰에만 있는 `Capacitor…getLaunchUrl`을 불러 맥의 폰 모드에서는 오류창이 뜨기 때문이다(진짜 폰에는 있는 기능).
+- 맥의 마지막 동기화 기록에 LEET 파일 979개가 모두 같은 크기로 올라가 있다.
+- 폰 모드 시험을 다시 할 때는 homepage를 먼저 끈다. 시험 노트의 `activeLeaf.detach()`는 사용자가 열어 둔 탭을 닫을 수 있으니 쓰지 않는다.
