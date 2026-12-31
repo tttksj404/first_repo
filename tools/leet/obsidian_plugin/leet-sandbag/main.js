@@ -169,12 +169,18 @@ if (typeof require === 'function') {
       const D = dueList(R, day), by = {}; [...E.verbal, ...E.reason].forEach((x) => { by[x.id] = x; }); const X = D.slice(0, 3).map((k) => { const [i, n] = k.split('#'), x = by[i]; return x && { ...x, items: x.items.filter((e) => String(e.no) === n) }; }).filter((x) => x && x.items.length); if (X.length) line(`틀리거나 찍은 문항 ${D.length}개를 다시 풀 때`, `${X.length}개 다시 풀기`, () => this.exam(X, true), true);
       for (const [k, n] of [['V', '언어이해'], ['R', '추리논증']]) examNote(R, k).forEach((t, i) => box.createDiv({ cls: i ? '' : 'lsb-label', text: i ? t : n + ' ' + t }));
     }
+    async stem(box, i) { // 글 가운데 [그림1] 자리에 원본에서 자른 그림을 넣는다. 누르면 두 배로 커진다
+      for (const [n, t] of `**${i.no}.** ${esc(i.stem)}`.split(/\s*\\\[그림(\d)\\\]\s*/).entries()) {
+        if (n % 2 === 0) { if (t.trim()) await this.md(box.createDiv(), t, ''); continue; }
+        const w = box.createDiv('lsb-fig'), m = w.createEl('img', { attr: { alt: `${i.no}번 그림 ${t}`, src: this.app.vault.adapter.getResourcePath(`${ROOT}/시간 재기/그림/${i.fig[t]}`) } }); m.addEventListener('click', () => w.toggleClass('lsb-big', !w.hasClass('lsb-big'))); m.addEventListener('error', () => { w.setText('그림이 아직 넘어오지 않았습니다. 동기화한 뒤 다시 여세요.'); });
+      }
+    }
     async exam(X, again) {
       const Q = X.flatMap((x) => x.items.map((i) => ({ ...i, id: `${x.id}#${i.no}`, psg: x.psg }))), lim = Q.reduce((n, q) => n + (q.id[0] === 'V' ? 140 : 188), 0), el = this.clear(); el.createEl('h3', { text: again ? '틀리거나 찍은 문항 다시 풀기' : `${X[0].id.slice(1, 5)}학년도 ${X[0].id[0] === 'V' ? '언어이해' : '추리논증'}` }); el.createDiv({ text: `${Q.length}문항, 실제 시험 속도로 ${mmss(lim)}입니다. ${again ? '답이 기억나도 다섯 선지가 왜 맞고 틀린지 모두 짚은 뒤 고릅니다.' : '확신이 없으면 찍음도 함께 누릅니다.'}` });
       this.btn(el, '시작', async () => {
         const e = this.clear(), run = this.run, A = {}, G = {}, U = {}, box = createDiv(); for (const x of X) {
           if (x.psg.length) { const d = box.createDiv('lsb-text'); for (const p of x.psg) await this.md(d.createDiv('lsb-para'), esc(p), ''); }
-          for (const i of x.items) { const k = `${x.id}#${i.no}`, d = U[k] = box.createDiv('lsb-box'); await this.md(d.createDiv('lsb-text'), `**${i.no}.** ` + esc(i.stem), ''); const L = d.createDiv('lsb-opts'), O = i.opt.map((t, j) => { const b = L.createEl('button', { cls: 'lsb-opt', text: `${NUM[j]} ${t}` }); b.addEventListener('click', () => { if (A.locked) return; A[k] = j + 1; O.forEach((y) => y.removeClass('lsb-on')); b.addClass('lsb-on'); }); return b; }); d.opts = O; const g = d.createEl('button', { text: '찍음' }); g.addEventListener('click', () => { if (A.locked) return; G[k] = !G[k]; g.toggleClass('lsb-on', !!G[k]); }); d.guess = g; }
+          for (const i of x.items) { const k = `${x.id}#${i.no}`, d = U[k] = box.createDiv('lsb-box'); await this.stem(d.createDiv('lsb-text'), i); const L = d.createDiv('lsb-opts'), O = i.opt.map((t, j) => { const b = L.createEl('button', { cls: 'lsb-opt', text: `${NUM[j]} ${t}` }); b.addEventListener('click', () => { if (A.locked) return; A[k] = j + 1; O.forEach((y) => y.removeClass('lsb-on')); b.addClass('lsb-on'); }); return b; }); d.opts = O; const g = d.createEl('button', { text: '찍음' }); g.addEventListener('click', () => { if (A.locked) return; G[k] = !G[k]; g.toggleClass('lsb-on', !!G[k]); }); d.guess = g; }
         }
         if (run !== this.run) return; const c = this.clock(e, lim, () => new Notice('실제 시험이라면 여기까지입니다. 이어서 풀되 다음에는 이 안에 끝내 보세요.', 6000)); e.appendChild(box);
         const go = this.btn(e, '채점', async () => {

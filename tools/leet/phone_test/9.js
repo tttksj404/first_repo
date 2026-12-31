@@ -1,0 +1,5 @@
+// 그림이 든 기출만 그려 그림이 뜨는지, 누르면 커졌다 돌아오는지 본다. h.js 다음에 돌린다
+const T=window.__T, out=[]; T.err.length=0; T.lay=[]; const E=await T.v.exams(), X=E.reason.filter(x=>x.items[0].fig); let n=0;
+for(const x of X){ await T.v.exam([x]); await T.w(150); T.bs().find(b=>b.textContent==='시작').click(); for(let i=0;i<80&&!T.bs().some(b=>b.textContent==='채점');i++) await T.w(25); const M=[...T.el().querySelectorAll('.lsb-fig img')]; for(let i=0;i<60&&M.some(m=>!m.complete);i++) await T.w(50);
+ const want=Object.keys(x.items[0].fig).length; if(M.length!==want||M.some(m=>!m.naturalWidth)||/\[그림\d/.test(T.el().querySelector('.lsb-text').textContent)) out.push(`${x.id} 그림 ${M.length}/${want} ${M.map(m=>m.naturalWidth)}`); n+=M.length; T.look(x.id); if(M[0]){ const a=M[0].clientWidth; M[0].click(); await T.w(60); const b=M[0].clientWidth; M[0].click(); await T.w(60); if(b<a*1.5||M[0].clientWidth!==a) out.push(`${x.id} 크기 ${a} ${b}`); } }
+await T.v.home(); return `문항 ${X.length}, 그림 ${n}, 흠 ${JSON.stringify(out)}, 비율 ${JSON.stringify(T.lay.filter(x=>x[1].length))}, 오류 ${JSON.stringify(T.err.slice(0,5))}`;

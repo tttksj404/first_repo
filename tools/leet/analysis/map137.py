@@ -28,6 +28,12 @@ def units(kind):
         for d, n in sorted(set(o)):
             h = re.split(r'(?m)^## \d+번째 문항[ \t]*$', (VB/f'추리논증/추리 {d}.md').read_text())[n]; r.append(dict(id=f'{d}#{n}', t=re.split(r'(?m)^\*\*(?:[ㄱ-ㅎ]|\d)\.\*\* |^> \[!|^## ', h)[0].replace('\\', '').strip(), q=1))
         return r
+    if kind == 'add':  # 원본에서 되살린 문항(orig150). 빠진 글로 만든 옛 지도와 유형 판정은 치운다
+        Z = json.loads((b.R/'past133/add150.json').read_text()); I = {z['id'] for z in Z}; tag = P/'add150_done'
+        if not tag.exists():
+            (P/'old150').mkdir(exist_ok=True); [f.rename(P/'old150'/f.name) for f in [*(P/'out').glob('*.json')] if json.loads(f.read_text())['id'] in I]; [f.rename(P/'old150'/f.name) for f in [*W.glob('R*_t_*.json')] if f.name.split('_t_')[0] in I]; tag.write_text('')
+        with T(3) as e: keep = list(e.map(argu, Z))
+        return [dict(id=z['id'], t=z['items'][0]['stem'], q=1) for z, a in zip(Z, keep) if a]
     O = b.R/'past133/out'; Z = [json.loads(f.read_text()) for f in sorted(O.glob('R*.json'))]
     with T(20) as e: keep = list(e.map(argu, Z))
     return [dict(id=z['id'], t=z['items'][0]['stem'], q=1) for z, a in zip(Z, keep) if a]
@@ -51,6 +57,6 @@ def one(y):
     f.write_text(json.dumps(r, ensure_ascii=False)); return r
 if __name__ == '__main__':
     L = units(A[3]); L = random.Random(5).sample(L, int(A[4])) if len(A) > 4 else L
-    with T(20) as e: Z = list(e.map(one, L))
+    with T(3 if A[3] == 'add' else 20) as e: Z = list(e.map(one, L))
     import collections as C; G = [z for z in Z if 'fail' not in z]; N = sum(len(z['c']) for z in G) or 1
     print(A[3], '편', len(Z), '됨', len(G), C.Counter(z['fail'] for z in Z if 'fail' in z), '채점하는 주장', round(sum(x['ok'] for z in G for x in z['c'])/N, 2), '숨은 전제', sum(bool(z['hid']) for z in G), '갈래', C.Counter(x['rel'] for z in G for x in z['c']))
