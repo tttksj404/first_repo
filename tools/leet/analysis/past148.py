@@ -93,4 +93,5 @@ if __name__ == '__main__':
         E[k] = [x for x in E[k] if x['items']]; print(k, len(E[k]), sum(len(x['items']) for x in E[k]))
     if (P/'add150.json').exists():  # 원본 쪽 그림에서 되살린 추리 문항(orig150.py). 2012~2024학년도 196문항을 먼저 풀고(7/8에 끝남) 2010, 2011, 2009는 뒤에 둔다
         H = {x['id'] for x in E['reason']}; E['reason'] = sorted(E['reason']+[x for x in json.loads((P/'add150.json').read_text()) if x['id'] not in H], key=lambda x: (['2012' > x['id'][1:5], x['id'][1:5] == '2009'], x['id'][1:5], int(x['id'].split('_')[1]))); print('되살린 것까지', len(E['reason']))
+    if (P/'final151.json').exists() and (P/'check151.json').exists(): import orig151; E = orig151.merge(E)  # 원본에서 되살린 언어이해와 원본대로 고친 글자
     if sys.argv[1] == 'write': F.write_text(json.dumps(E, ensure_ascii=False)); print('씀', F.stat().st_size)
