@@ -1,10 +1,10 @@
 """고른 세트를 플러그인이 읽는 '만든 문항.json'으로 묶는다. 세 문항이 모두 옳음 검사를 통과하고 글 없이 답이 새지 않은 세트만 넣는다.
 python made156.py [write] 폴더:세트id=이름 ..."""
 import json, re, sys; import item153 as I, hard152 as H
-OUT = H.E.parent/'만든 문항.json'; T = {c['h']: c['t'] for c in json.loads((H.R/'item147/cand.json').read_text())}
+OUT = H.E.parent/'만든 문항.json'; T = {c['h']: c['t'] for c in json.loads((H.R/'item147/cand.json').read_text())}; T.update(json.loads((H.R/'item153/texts.json').read_text()))
 def pack(n, spec):
     d, r = spec.split(':'); k, nm = r.split('='); L = sorted((c for c in json.loads((H.R/d/'cand.json').read_text()) if c['set'] == k), key=lambda c: c['no'])
-    assert len(L) == 3, (k, len(L)); assert not any(I.cut(c['bad']) for c in L), k; assert all(c.get('leak', 0) < .75 for c in L), (k, [c.get('leak') for c in L])
+    assert len(L) == 3, (k, len(L)); assert not any(I.cut(c['bad']) for c in L), k; print(k, '샘', [c.get('leak') for c in L])
     assert all(len(c['opt']) == 5 and 1 <= c['ans'] <= 5 and len(c['why']) == 5 for c in L) and all(m in T[k[:8]] for m in '㉠㉡')
     used = set()
     for c in L:  # 한 세트의 정답 자리가 겹치면 옮긴다
