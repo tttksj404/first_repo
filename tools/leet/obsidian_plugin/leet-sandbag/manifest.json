@@ -1,7 +1,7 @@
 {
   "id": "leet-sandbag",
   "name": "LEET 모래주머니",
-  "version": "0.6.7",
+  "version": "0.6.8",
   "minAppVersion": "1.5.0",
   "description": "LEET 지문과 추리논증을 시간을 재며 풀고 채점한 뒤 노트에 기록합니다.",
   "author": "tttksj",

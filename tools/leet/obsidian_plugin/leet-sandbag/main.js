@@ -1,5 +1,5 @@
 'use strict';
-const VT = 'leet-sandbag-view', ROOT = '03. Knowledge/LEET 200일 읽기', TRIAL = ROOT + '/시간 재기/시험지.json', LOG = ROOT + '/시간 재기/기록.md', LIMIT = 270;
+const VT = 'leet-sandbag-view', ROOT = '03. Knowledge/LEET 200일 읽기', TRIAL = ROOT + '/시간 재기/시험지.json', LOG = ROOT + '/시간 재기/기록.md', LIMIT = 270, MADE = ROOT + '/시간 재기/만든 문항.json';
 const nfc = (s) => String(s).normalize('NFC');
 const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const sq = (t) => t.replace(/\s/g, '').length;
@@ -126,7 +126,10 @@ if (typeof require === 'function') {
       };
       sec('오늘 언어이해', '일별', (f) => this.passage(f)); sec('오늘 추리논증', '추리논증', (f) => this.reason(f));
       const nf = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/06. 기출형 문항 시험판.md'));
-      if (nf) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf), 'mod-cta'); }
+      const EM = ((await this.exams()) || {}).made || []; if (run !== this.run) return;
+      if (nf || EM.length) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const sn = new Set(this.tries().filter((q) => !q.again).flatMap((q) => q.L.map((y) => y.id.split('#')[0]))), left = EM.filter((y) => !sn.has(y.id));
+        if (EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: left.length ? `${left[0].name} (${left.length}세트 남음)` : `${EM.length}세트를 모두 풀었습니다 ✓` }); if (left.length) this.btn(r, '시작', () => this.exam([left[0]]), 'mod-cta'); }
+        if (nf) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf)); } }
       await this.examBox(el, run, day); if (run !== this.run) return;
       const T = await this.readTrial(), L = parseLog(await this.readLog()); if (run !== this.run) return;
       const box = el.createDiv('lsb-box'); box.createEl('h3', { text: '시간 재기: 기출과 견주기' });
@@ -159,14 +162,14 @@ if (typeof require === 'function') {
       if (this.drawn() >= 20) { box.createDiv({ cls: 'lsb-label', text: '먼저 맺음 주장과 큰 이유, 숨은 전제를 제 말로 적으세요.' }); box.createEl('textarea', { attr: { rows: 4 } }); const b = this.btn(box, '다 적음', () => { b.remove(); show(); }); } else show();
     }
     // 기출 다섯 선지 ---------------------------------------------------------
-    async exams() { if (this.pl.EX) return this.pl.EX; try { this.pl.EX = JSON.parse(await this.app.vault.adapter.read(EXAM)); } catch (e) { return null; } return this.pl.EX; }
+    async exams() { if (this.pl.EX) return this.pl.EX; try { this.pl.EX = JSON.parse(await this.app.vault.adapter.read(EXAM)); } catch (e) { return null; } try { this.pl.EX.made = JSON.parse(await this.app.vault.adapter.read(MADE)); } catch (e) { this.pl.EX.made = []; } return this.pl.EX; }
     tries() { return this.files(EXLOG).map((f) => this.fm(f)).filter((m) => Array.isArray(m['결과'])).map((m) => ({ d: String(m['날짜']), t: String(m['푼때']), again: !!m['다시'], L: m['결과'].map(parseTry) })); }
     async examBox(el, run, day) {
       const E = await this.exams(); if (!E || run !== this.run) return; const R = this.tries(), seen = new Set(R.filter((r) => !r.again).flatMap((r) => r.L.map((x) => x.id.split('#')[0]))), w = new Date(day + 'T12:00').getDay(), box = el.createDiv('lsb-box'); box.createEl('h3', { text: '기출 다섯 선지' });
       const did = (k) => new Set(R.filter((r) => !r.again && r.d === day).flatMap((r) => r.L.filter((x) => x.id[0] === k).map((x) => x.id))).size, line = (t, b, f, on) => { const r = box.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: t }); this.btn(r, b, f, on ? 'mod-cta' : ''); };
       const v = E.verbal.filter((x) => !seen.has(x.id)), q = E.reason.filter((x) => !seen.has(x.id)), dv = did('V'), dr = did('R'), vd = w === 2 || w === 4; if (v.length) line(dv ? '언어이해: 오늘 한 묶음 풂 ✓' : `언어이해 ${v[0].id.slice(1, 5)}학년도 ${v[0].id.slice(6)}번${vd ? ' (오늘 할 것, 시간이 없으면 이것만)' : ' (화·목)'}`, dv ? '더 풀기' : '시작', () => this.exam([v[0]]), vd && !dv);
       if (q.length) { const on = day >= '2027-04-08' && w > 0 && w < 6; line(dr >= 3 ? '추리논증: 오늘 세 문항 풂 ✓' : `추리논증 세 문항${on ? ' (오늘 할 것)' : ' (4월 8일부터 평일)'}`, dr >= 3 ? '더 풀기' : '시작', () => this.exam(q.slice(0, 3)), on && dr < 3); }
-      const D = dueList(R, day), by = {}; [...E.verbal, ...E.reason].forEach((x) => { by[x.id] = x; }); const X = D.slice(0, 3).map((k) => { const [i, n] = k.split('#'), x = by[i]; return x && { ...x, items: x.items.filter((e) => String(e.no) === n) }; }).filter((x) => x && x.items.length); if (X.length) line(`틀리거나 찍은 문항 ${D.length}개를 다시 풀 때`, `${X.length}개 다시 풀기`, () => this.exam(X, true), true);
+      const D = dueList(R, day), by = {}; [...E.verbal, ...E.reason, ...E.made].forEach((x) => { by[x.id] = x; }); const X = D.slice(0, 3).map((k) => { const [i, n] = k.split('#'), x = by[i]; return x && { ...x, items: x.items.filter((e) => String(e.no) === n) }; }).filter((x) => x && x.items.length); if (X.length) line(`틀리거나 찍은 문항 ${D.length}개를 다시 풀 때`, `${X.length}개 다시 풀기`, () => this.exam(X, true), true);
       for (const [k, n] of [['V', '언어이해'], ['R', '추리논증']]) examNote(R, k).forEach((t, i) => box.createDiv({ cls: i ? '' : 'lsb-label', text: i ? t : n + ' ' + t }));
     }
     async stem(box, i) { await this.pics(box, `**${i.no}.** ${esc(i.stem)}`, i.fig, `${i.no}번`); }
@@ -177,7 +180,8 @@ if (typeof require === 'function') {
       }
     }
     async exam(X, again) {
-      const Q = X.flatMap((x) => x.items.map((i) => ({ ...i, id: `${x.id}#${i.no}`, psg: x.psg }))), lim = Q.reduce((n, q) => n + (q.id[0] === 'V' ? 140 : 188), 0), el = this.clear(); el.createEl('h3', { text: again ? '틀리거나 찍은 문항 다시 풀기' : `${X[0].id.slice(1, 5)}학년도 ${X[0].id[0] === 'V' ? '언어이해' : '추리논증'}` }); el.createDiv({ text: `${Q.length}문항, 실제 시험 속도로 ${mmss(lim)}입니다. ${again ? '답이 기억나도 다섯 선지가 왜 맞고 틀린지 모두 짚은 뒤 고릅니다.' : '확신이 없으면 찍음도 함께 누릅니다.'}` });
+      const made = X.some((x) => x.id[0] === 'N'), odd = {};
+      const Q = X.flatMap((x) => x.items.map((i) => ({ ...i, id: `${x.id}#${i.no}`, psg: x.psg }))), lim = Q.reduce((n, q) => n + (q.id[0] === 'R' ? 188 : 140), 0), el = this.clear(); el.createEl('h3', { text: again ? '틀리거나 찍은 문항 다시 풀기' : made ? X[0].name : `${X[0].id.slice(1, 5)}학년도 ${X[0].id[0] === 'V' ? '언어이해' : '추리논증'}` }); el.createDiv({ text: `${Q.length}문항, 실제 시험 속도로 ${mmss(lim)}입니다. ${again ? '답이 기억나도 다섯 선지가 왜 맞고 틀린지 모두 짚은 뒤 고릅니다.' : '확신이 없으면 찍음도 함께 누릅니다.'}` });
       this.btn(el, '시작', async () => {
         const e = this.clear(), run = this.run, A = {}, G = {}, U = {}, box = createDiv(); for (const x of X) {
           if (x.psg.length) { const d = box.createDiv('lsb-text'); for (const p of x.psg) await this.pics(d.createDiv('lsb-para'), esc(p), x.fig, '글'); }
@@ -187,17 +191,18 @@ if (typeof require === 'function') {
         const go = this.btn(e, '채점', async () => {
           const no = Q.filter((q) => !A[q.id]); if (no.length && !this.sure) { this.sure = true; new Notice(`고르지 않은 문항이 ${no.length}개입니다. 못 푼 것으로 두려면 한 번 더 누르세요.`); return; } this.sure = false; A.locked = true; c.stop(); const sec = c.sec(), M = {}, MP = {}; go.remove(); const RU = X[0].id[0] === 'V' ? await this.drops(e, Q, A, U) : {}; let ok = 0;
           for (const q of Q) {
-            const d = U[q.id], a = A[q.id] || 0, y = a === q.ans; ok += y; d.addClass(y ? 'lsb-good' : 'lsb-bad'); d.guess.remove(); d.opts.forEach((b, j) => { b.disabled = true; if (j + 1 === q.ans) b.addClass('lsb-right'); }); d.createDiv({ cls: y ? 'lsb-ok' : 'lsb-no', text: `${y ? '맞음' : a ? '틀림' : '못 풂'}. 공식 정답 ${NUM[q.ans - 1]}` });
-            const w = d.createEl('details'); w.open = !y || !!G[q.id]; w.createEl('summary', { text: '선지마다 까닭' }); q.why.forEach((t, j) => w.createDiv({ cls: j + 1 === a && !y ? 'lsb-no' : '', text: `${NUM[j]} ${t || '까닭이 검사를 통과하지 못해 뺐습니다. 지문에서 직접 확인하세요.'}${t && TRAPS[q.trap[j]] ? ` [${q.trap[j]}: ${TRAPS[q.trap[j]]}]` : ''}${t && q.p[j] ? ` (${q.p[j]}문단)` : ''}` }));
+            const d = U[q.id], a = A[q.id] || 0, y = a === q.ans; ok += y; d.addClass(y ? 'lsb-good' : 'lsb-bad'); d.guess.remove(); d.opts.forEach((b, j) => { b.disabled = true; if (j + 1 === q.ans) b.addClass('lsb-right'); }); d.createDiv({ cls: y ? 'lsb-ok' : 'lsb-no', text: `${y ? '맞음' : a ? '틀림' : '못 풂'}. ${q.id[0] === 'N' ? '정답' : '공식 정답'} ${NUM[q.ans - 1]}` });
+            const w = d.createEl('details'); w.open = !y || !!G[q.id]; w.createEl('summary', { text: '선지마다 까닭' }); q.why.forEach((t, j) => w.createDiv({ cls: j + 1 === a && !y ? 'lsb-no' : '', text: `${NUM[j]} ${t || '까닭이 검사를 통과하지 못해 뺐습니다. 지문에서 직접 확인하세요.'}${t && q.trap && TRAPS[q.trap[j]] ? ` [${q.trap[j]}: ${TRAPS[q.trap[j]]}]` : ''}${t && q.p && q.p[j] ? ` (${q.p[j]}문단)` : ''}` }));
             const u = RU[q.id]; if (u) { const real = q.trap[u.o - 1] || '없음', hit = u.o === q.ans ? false : u.t === real; u.r = real; u.hit = hit; d.createDiv({ cls: hit ? 'lsb-ok' : 'lsb-no', text: u.o === q.ans ? `헷갈려서 버린 ${NUM[u.o - 1]}이 정답이었습니다.` : `버린 까닭 ${hit ? '맞음' : `다름. ${NUM[u.o - 1]}은 ${real === '맞음' ? '지문과 맞는 진술' : `${real}: ${TRAPS[real]}`}`}` }); }
             if (q.id[0] === 'R') await this.argmap(d, q.id.split('#')[0], (x) => { MP[q.id] = x; });
+            if (q.id[0] === 'N') { const b = d.createEl('button', { text: '문항이 이상함' }); b.addEventListener('click', () => { odd[q.id] = !odd[q.id]; b.toggleClass('lsb-on', odd[q.id]); }); }
             if (!y) { d.createDiv({ cls: 'lsb-label', text: '왜 틀렸나' }); const z = d.createDiv('lsb-choice'); for (const l of CAUSE) { const b = z.createEl('button', { text: l }); b.addEventListener('click', () => { M[q.id] = l; z.querySelectorAll('button').forEach((x) => x.removeClass('lsb-on')); b.addClass('lsb-on'); }); } }
           }
-          e.createEl('h3', { text: `${Q.length}문항 중 ${ok}개 맞음, ${mmss(sec)} (시험 속도 ${mmss(lim)})` }); e.createDiv({ cls: 'lsb-dim', text: '정답은 공식 정답표 것이고, 까닭은 AI가 쓰고 다른 AI가 살핀 것입니다.' });
+          e.createEl('h3', { text: `${Q.length}문항 중 ${ok}개 맞음, ${mmss(sec)} (시험 속도 ${mmss(lim)})` }); e.createDiv({ cls: 'lsb-dim', text: made ? '새로 만든 문항은 정답과 까닭을 모두 AI가 쓰고 다른 AI가 살폈습니다. 납득되지 않으면 문항이 이상함을 누르세요.' : '정답은 공식 정답표 것이고, 까닭은 AI가 쓰고 다른 AI가 살핀 것입니다.' });
           this.btn(e, '저장하고 마치기', async () => {
             const no2 = Q.filter((q) => A[q.id] !== q.ans && !M[q.id]); if (no2.length) { new Notice(`왜 틀렸는지 고르지 않은 문항이 ${no2.length}개입니다`); return; } const day = today(), t = new Date(), a = this.app.vault.adapter, dir = ROOT + '/' + EXLOG; if (!(await a.exists(dir))) await this.app.vault.createFolder(dir);
-            const res = Q.map((q) => [q.id, A[q.id] || 0, q.ans, G[q.id] || !A[q.id] ? '찍음' : '확신', M[q.id] || '', A[q.id] && A[q.id] !== q.ans ? q.trap[A[q.id] - 1] : ''].join('|')), nm = `${day} ${again ? '다시 풀기' : X.map((x) => x.id).join(' ')} ${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}`;
-            await this.app.vault.create(`${dir}/${nm}.md`, ['---', 'type: summary', `created: ${day}`, 'sources: []', 'tags: [wiki, leet/기출기록]', `날짜: "${day}"`, `푼때: "${t.toISOString()}"`, `다시: ${!!again}`, `초: ${sec}`, `맞음: ${ok}`, `문항: ${Q.length}`, ...(Object.keys(MP).length ? [`지도: "${Object.values(MP).join(', ')}"`] : []), ...(Object.keys(RU).length ? [`버린까닭: "${Object.values(RU).filter((u) => u.hit).length}/${Object.keys(RU).length}"`] : []), '결과:', ...res.map((x) => `  - "${x}"`), '---', '', `# ${nm}`, '', ...Q.map((q) => `- ${q.id.slice(1).replace('_', ' ').replace('#', ' 묶음 ')}번: ${A[q.id] ? NUM[A[q.id] - 1] : '못 풂'} / 정답 ${NUM[q.ans - 1]}${M[q.id] ? ' / ' + M[q.id] : ''}`), ''].join('\n'));
+            const res = Q.map((q) => [q.id, A[q.id] || 0, q.ans, G[q.id] || !A[q.id] ? '찍음' : '확신', M[q.id] || '', A[q.id] && A[q.id] !== q.ans ? (q.trap || [])[A[q.id] - 1] || '' : ''].join('|')), nm = `${day} ${again ? '다시 풀기' : X.map((x) => x.id).join(' ')} ${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}`;
+            await this.app.vault.create(`${dir}/${nm}.md`, ['---', 'type: summary', `created: ${day}`, 'sources: []', 'tags: [wiki, leet/기출기록]', `날짜: "${day}"`, `푼때: "${t.toISOString()}"`, `다시: ${!!again}`, `초: ${sec}`, `맞음: ${ok}`, `문항: ${Q.length}`, ...(Object.values(odd).some((x) => x) ? [`이상한문항: "${Object.keys(odd).filter((k) => odd[k]).join(', ')}"`] : []), ...(Object.keys(MP).length ? [`지도: "${Object.values(MP).join(', ')}"`] : []), ...(Object.keys(RU).length ? [`버린까닭: "${Object.values(RU).filter((u) => u.hit).length}/${Object.keys(RU).length}"`] : []), '결과:', ...res.map((x) => `  - "${x}"`), '---', '', `# ${nm}`, '', ...Q.map((q) => `- ${q.id.slice(1).replace('_', ' ').replace('#', ' 묶음 ')}번: ${A[q.id] ? NUM[A[q.id] - 1] : '못 풂'} / 정답 ${NUM[q.ans - 1]}${M[q.id] ? ' / ' + M[q.id] : ''}`), ''].join('\n'));
             new Notice('저장했습니다'); await new Promise((z) => window.setTimeout(z, 600)); await this.home();
           }, 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');

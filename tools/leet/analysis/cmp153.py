@@ -9,4 +9,4 @@ def item153(d='item153'):
     return [dict(id=f'n{d[4:] if d != "item153" else ""}{k}', psg=[T[v[0]['h']]], items=v) for k, v in G.items()]
 if __name__ == '__main__':
     if len(sys.argv) > 3: H.WEAK = 'claude-haiku-5-5'; H.table.__defaults__ = (H.WEAK, 'low')
-    for nm, S in ([(sys.argv[2], item153(sys.argv[2]))] if len(sys.argv) > 2 else ('요즘 기출', H.recent(14)), ('item147', H.ours()), ('item153', item153()))): H.line(f'{nm} {sys.argv[1]}', H.cond([dict(s, id='S'+s['id']) for s in S], sys.argv[1], 3))
+    for nm, S in ([(sys.argv[2], item153(sys.argv[2]))] if len(sys.argv) > 2 else (('요즘 기출', H.recent(14)), ('item147', H.ours()), ('item153', item153()))): H.line(f'{nm} {sys.argv[1]}', H.cond([dict(s, id='S'+s['id']) for s in S], sys.argv[1], 3))
