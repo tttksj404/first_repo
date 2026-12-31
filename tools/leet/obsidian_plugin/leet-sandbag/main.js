@@ -129,7 +129,7 @@ if (typeof require === 'function') {
       const EM = ((await this.exams()) || {}).made || []; if (run !== this.run) return;
       if (nf || EM.length) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const sn = new Set(this.tries().filter((q) => !q.again).flatMap((q) => q.L.map((y) => y.id.split('#')[0]))), left = EM.filter((y) => !sn.has(y.id));
         if (EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: left.length ? `${left[0].name} (${left.length}세트 남음)` : `${EM.length}세트를 모두 풀었습니다 ✓` }); if (left.length) this.btn(r, '시작', () => this.exam([left[0]]), 'mod-cta'); }
-        if (nf) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf)); } }
+        if (nf && !EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf)); } }
       await this.examBox(el, run, day); if (run !== this.run) return;
       const T = await this.readTrial(), L = parseLog(await this.readLog()); if (run !== this.run) return;
       const box = el.createDiv('lsb-box'); box.createEl('h3', { text: '시간 재기: 기출과 견주기' });

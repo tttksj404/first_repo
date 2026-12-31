@@ -6,6 +6,11 @@ def pack(n, spec):
     d, r = spec.split(':'); k, nm = r.split('='); L = sorted((c for c in json.loads((H.R/d/'cand.json').read_text()) if c['set'] == k), key=lambda c: c['no'])
     assert len(L) == 3, (k, len(L)); assert not any(I.cut(c['bad']) for c in L), k; assert all(c.get('leak', 0) < .75 for c in L), (k, [c.get('leak') for c in L])
     assert all(len(c['opt']) == 5 and 1 <= c['ans'] <= 5 and len(c['why']) == 5 for c in L) and all(m in T[k[:8]] for m in '㉠㉡')
+    used = set()
+    for c in L:  # 한 세트의 정답 자리가 겹치면 옮긴다
+        a = c['ans']-1; b = a if a not in used else next(x for x in ((a+q) % 5 for q in (2, 4, 1, 3)) if x not in used); used.add(b)
+        for f in ('opt', 'why'): c[f][a], c[f][b] = c[f][b], c[f][a]
+        c['ans'] = b+1; assert not re.search(r'[①-⑤]|\d번', ''.join(c['why']))
     return dict(id=f'N{n:03d}', src=f'{d}:{k}', name=nm, psg=[p for p in T[k[:8]].split('\n\n') if p.strip()], items=[dict(no=c['no'], stem=c['stem'], opt=c['opt'], ans=c['ans'], why=c['why']) for c in L])
 if __name__ == '__main__':
     a = sys.argv[1:]; w = a[:1] == ['write']; old = json.loads(OUT.read_text()) if OUT.exists() else []; new = [s for s in a[w:] if s.split('=')[0] not in {x['src'] for x in old}]
