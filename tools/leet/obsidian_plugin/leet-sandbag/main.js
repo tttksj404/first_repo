@@ -107,9 +107,9 @@ if (typeof require === 'function') {
     md(el, t, path) { return MarkdownRenderer.render(this.app, t, el, path || '', this); }
     btn(el, t, f, cls) { const b = el.createEl('button', { text: t, cls: cls || '' }); b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; try { await f(b); } catch (e) { console.error(e); new Notice('LEET 모래주머니: ' + e.message, 8000); } finally { b.disabled = b.hasClass('lsb-off'); } }); return b; }
     clock(el, limit, on) { // 앱을 잠깐 벗어나도 시계는 계속 간다
-      const bar = el.createDiv('lsb-bar'), s = bar.createSpan({ cls: 'lsb-time', text: '0:00' }), t0 = Date.now(); let hit = false;
+      const bar = el.createDiv('lsb-bar'), s = bar.createSpan({ cls: 'lsb-time', text: '0:00' }), t0 = Date.now(); let hit = false, sure = 0; const q = bar.createEl('button', { cls: 'lsb-quit', text: '그만두기' }); q.addEventListener('click', () => { if (Date.now() - sure < 4000) return this.home(); sure = Date.now(); q.setText('한 번 더 누르면 그만둠'); window.setTimeout(() => q.setText('그만두기'), 4000); });
       const f = () => { const v = (Date.now() - t0) / 1000; s.setText(mmss(v)); if (limit && v >= limit && !hit) { hit = true; bar.addClass('lsb-over'); if (on) on(bar); } };
-      this.stop(); this.tick = window.setInterval(f, 250); return { bar, sec: () => Math.round((Date.now() - t0) / 1000), stop: () => { this.stop(); f(); } };
+      this.stop(); this.tick = window.setInterval(f, 250); return { bar, sec: () => Math.round((Date.now() - t0) / 1000), stop: () => { this.stop(); f(); q.remove(); this.pl.nav(); } };
     }
     files(dir) { const p = nfc(ROOT + '/' + dir + '/'); return this.app.vault.getMarkdownFiles().filter((f) => nfc(f.path).startsWith(p)).sort((a, b) => (nfc(a.path) < nfc(b.path) ? -1 : 1)); }
     fm(f) { return (this.app.metadataCache.getFileCache(f) || {}).frontmatter || {}; }
@@ -378,10 +378,16 @@ if (typeof require === 'function') {
     }
     async onload() {
       this.tools = { pack, unpack, parseLog, verdict };
+      this.registerInterval(window.setInterval(() => this.nav(), 300));
       this.addCommand({ id: 'match', name: '기기 맞추기(플러그인)', callback: () => this.match(true) }); this.app.workspace.onLayoutReady(() => { this.boot(); this.registerInterval(window.setInterval(() => this.match(false), 300000)); window.setTimeout(() => this.match(false), 20000); });
       this.registerView(VT, (l) => new V(l, this)); this.addRibbonIcon('timer', 'LEET 모래주머니', () => this.open()); this.addCommand({ id: 'open', name: '열기', callback: () => this.open() });
       this.addCommand({ id: 'start-note', name: '지금 노트로 시작', checkCallback: (chk) => { const f = this.app.workspace.getActiveFile(), p = f && nfc(f.path), ok = f instanceof TFile && f.extension === 'md' && p.startsWith(nfc(ROOT + '/')) && /\/(일별|소재별|추리논증)\//.test(p); if (ok && !chk) this.open().then((v) => (p.includes('/추리논증/') ? v.reason(f) : v.passage(f))).catch((e) => new Notice(e.message)); return ok; } });
     }
+    nav() { // 폰: 시계가 가는 동안에는 글을 가리는 아래 메뉴를 숨긴다
+      const n = this.app.mobileNavbar; if (!Platform.isPhone || !n || !n.hide || !n.show) return; const v = this.app.workspace.getActiveViewOfType(V);
+      if (v && v.tick) { this.navOff = true; if (n.isVisible) n.hide(); } else if (this.navOff) { n.show(); if (n.isVisible) this.navOff = false; }
+    }
+    onunload() { if (this.navOff) this.app.mobileNavbar.show(); }
     async open() { const w = this.app.workspace; let l = w.getLeavesOfType(VT)[0]; if (!l) { l = w.getLeaf('tab'); await l.setViewState({ type: VT, active: true }); } await w.revealLeaf(l); w.setActiveLeaf(l, { focus: true }); return l.view; }
   };
 }

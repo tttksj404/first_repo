@@ -31,3 +31,6 @@
 .lsb .lsb-opt:disabled { opacity: 1; }
 .lsb .lsb-hide { display: none; }
 .lsb .lsb-unit select { max-width: 100%; min-height: 40px; }
+.lsb .lsb-quit { margin-left: auto; min-height: 40px; }
+.lsb table { width: auto; max-width: 100%; }
+.lsb th, .lsb td { padding: 4px 8px; }
