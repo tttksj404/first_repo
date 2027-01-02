@@ -89,13 +89,17 @@ function weakness(L) { // 갈래마다 놓친 편수를 세어 가장 잦은 것
   const [k] = Object.keys(n).sort((a, b) => n[b] - n[a]), o = [`진술은 평균 6개 중 ${(ok / L.length).toFixed(1)}개 맞았습니다.`]; if (!k) return [...o, '놓친 것이 없습니다. 더 무거운 글(★★★)로 올려도 됩니다.'];
   o.push(`가장 자주 놓친 것은 ${k}입니다(${L.length}편 중 ${n[k]}편). ${HOWTO[k] || ''}`); if (w['못 봄'] + w['잘못 이음'] >= 5) o.push(w['못 봄'] >= w['잘못 이음'] ? `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도를 조금 늦추세요.` : `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도보다 문단 사이 관계를 확인하세요.`); return o;
 }
+function nextExam(t, day) { // 아직 점수를 적지 않은 가장 이른 실전 점검. 사흘 앞부터 알린다
+  const D = {}, done = new Set(); for (const m of String(t || '').matchAll(/^\|\s*(\d)차\s*\|([^|]*)\|/gm)) { const d = m[2].match(/^\s*(\d+)\/(\d+)\s*[월화수목금토일]/); if (d) { const y = (n) => `${+day.slice(0, 4) + n}-${d[1].padStart(2, '0')}-${d[2].padStart(2, '0')}`; D[m[1]] = dayGap(day, y(0)) < -200 ? y(1) : y(0); } else if (/\d/.test(m[2])) done.add(m[1]); }
+  const k = Object.keys(D).sort().find((x) => !done.has(x)); return k && dayGap(day, D[k]) <= 3 ? { k, d: D[k], gap: dayGap(day, D[k]) } : null;
+}
 function effect(t) { // 실전 점검 표에서 첫 회와 마지막 회를 견준다. 운과 해마다 다른 난도(4%p)로 오를 수 있는 폭을 넘어야 올랐다고 말한다
   const L = [...String(t || '').matchAll(/^\|\s*(\d)차\s*\|([^|]*)\|[^|]*\|([^|]*)\|/gm)].map((m) => { const q = [m[2], m[3]].map((x) => x.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/)); return q[0] && q[1] && { k: +m[1], ok: +q[0][1] + +q[1][1], n: +q[0][2] + +q[1][2] }; }).filter((x) => x && x.n && x.ok <= x.n), pc = (x) => Math.round(x * 100);
   if (!L.length) return '아직 모릅니다. 실전 점검 1차 점수가 출발점이 됩니다. 출발점이 없으면 나중에 올랐는지 가릴 수 없습니다.'; const a = L[0], b = L[L.length - 1], r = (x) => x.ok / x.n; if (L.length < 2) return `출발점은 ${pc(r(a))}%(${a.ok}/${a.n})입니다. 다음 실전 점검을 풀면 견줍니다.`;
   const q = (a.ok + b.ok) / (a.n + b.n), e = 1.64 * Math.sqrt(q * (1 - q) * (1 / a.n + 1 / b.n) + 2 * 0.04 * 0.04), d = r(b) - r(a), h = `${a.k}차 ${pc(r(a))}%에서 ${b.k}차 ${pc(r(b))}%입니다. `;
   return h + (d > e ? '운으로 보기 어려울 만큼 올랐습니다. 이대로 이어 가세요. 다만 모래주머니 덕인지 다른 공부 덕인지는 이 점수만으로 나눌 수 없습니다.' : d > 0 ? `올랐지만 ${pc(e)}%p를 넘지 않아 운일 수 있습니다. 다음 회에서 다시 봅니다.` : '오르지 않았습니다. 모래주머니 지문을 주 두 편으로 줄이고 그 시간에 기출 선지를 푸세요.');
 }
-module.exports = { effect, parseTry, dueList, examNote, passed, nextStage, solid, weakness, parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
+module.exports = { nextExam, effect, parseTry, dueList, examNote, passed, nextStage, solid, weakness, parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
 
 // 화면 ----------------------------------------------------------------------
 if (typeof require === 'function') {
@@ -132,6 +136,8 @@ if (typeof require === 'function') {
         if (!full) { late.forEach((f) => old.push([f, go])); late.length = 0; }
         if (!now.length && !late.length) box.createDiv({ text: '오늘 할 것이 없습니다.' }); now.forEach((f) => row(box, f, go)); if (late.length) { box.createDiv({ cls: 'lsb-dim', text: '밀린 것' }); late.forEach((f) => row(box, f, go)); }
       };
+      const ef = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/05. 실전 점검.md')), et = ef ? await this.app.vault.read(ef) : ''; if (run !== this.run) return; const ne = nextExam(et, day);
+      if (ne) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: `실전 점검 ${ne.k}차` }); const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: ne.gap > 0 ? `${ne.gap}일 뒤(${+ne.d.slice(5, 7)}/${+ne.d.slice(8)})에 풉니다. 미리 펼쳐 보지 마세요.` : '시험지와 정답, 점수 적는 표가 한 쪽에 있습니다.' }); if (ne.gap <= 0) this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(ef), 'mod-cta'); }
       sec('오늘 언어이해', '일별', (f) => this.passage(f)); sec('오늘 추리논증', '추리논증', (f) => this.reason(f));
       const nf = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/06. 기출형 문항 시험판.md'));
       const EM = ((await this.exams()) || {}).made || []; if (run !== this.run) return;
@@ -150,7 +156,7 @@ if (typeof require === 'function') {
       const seen = new Set(L.map((x) => x.no)), hold = new Set(T ? T.sessions.flatMap((q, i) => (seen.has(i + 1) ? [] : q.texts.map((t) => nfc(t.src)))) : []); // 아직 안 푼 시험지의 글은 미리 보여 주지 않는다
       if (full) { this.again(z); this.pick(z); } this.weak(z);
       const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = z.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
-      const ef = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/05. 실전 점검.md')), et = ef ? await this.app.vault.read(ef) : ''; if (run !== this.run) return; const eb = z.createDiv('lsb-box'); eb.createEl('h3', { text: '훈련 효과가 있나' }); eb.createDiv({ text: effect(et) }); examNote(this.tries(), 'N').forEach((t) => eb.createDiv({ cls: 'lsb-dim', text: '새로 만든 문항: ' + t }));
+      const eb = z.createDiv('lsb-box'); eb.createEl('h3', { text: '훈련 효과가 있나' }); eb.createDiv({ text: effect(et) }); examNote(this.tries(), 'N').forEach((t) => eb.createDiv({ cls: 'lsb-dim', text: '새로 만든 문항: ' + t }));
       const md = z.createDiv('lsb-box'); md.createEl('h3', { text: '푸는 방식' }); md.createDiv({ text: full ? '지금은 자세히입니다. 뼈대 떠올리기, 문단 잇기, 버린 까닭 고르기까지 합니다.' : '지금은 간단히입니다. 풀고 채점하면 끝나고 기록은 저절로 남습니다.' }); this.btn(md, full ? '간단히로 바꾸기' : '자세히로 바꾸기', async () => { this.app.saveLocalStorage('lsb-full', full ? null : '1'); await this.home(); });
     }
     // 논증 지도 -------------------------------------------------------------
