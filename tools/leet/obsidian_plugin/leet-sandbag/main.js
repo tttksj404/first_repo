@@ -89,7 +89,13 @@ function weakness(L) { // 갈래마다 놓친 편수를 세어 가장 잦은 것
   const [k] = Object.keys(n).sort((a, b) => n[b] - n[a]), o = [`진술은 평균 6개 중 ${(ok / L.length).toFixed(1)}개 맞았습니다.`]; if (!k) return [...o, '놓친 것이 없습니다. 더 무거운 글(★★★)로 올려도 됩니다.'];
   o.push(`가장 자주 놓친 것은 ${k}입니다(${L.length}편 중 ${n[k]}편). ${HOWTO[k] || ''}`); if (w['못 봄'] + w['잘못 이음'] >= 5) o.push(w['못 봄'] >= w['잘못 이음'] ? `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도를 조금 늦추세요.` : `아예 못 본 것이 ${w['못 봄']}번, 보고도 잘못 이은 것이 ${w['잘못 이음']}번입니다. 속도보다 문단 사이 관계를 확인하세요.`); return o;
 }
-module.exports = { parseTry, dueList, examNote, passed, nextStage, solid, weakness, parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
+function effect(t) { // 실전 점검 표에서 첫 회와 마지막 회를 견준다. 운과 해마다 다른 난도(4%p)로 오를 수 있는 폭을 넘어야 올랐다고 말한다
+  const L = [...String(t || '').matchAll(/^\|\s*(\d)차\s*\|([^|]*)\|[^|]*\|([^|]*)\|/gm)].map((m) => { const q = [m[2], m[3]].map((x) => x.match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/)); return q[0] && q[1] && { k: +m[1], ok: +q[0][1] + +q[1][1], n: +q[0][2] + +q[1][2] }; }).filter((x) => x && x.n && x.ok <= x.n), pc = (x) => Math.round(x * 100);
+  if (!L.length) return '아직 모릅니다. 실전 점검 1차 점수가 출발점이 됩니다. 출발점이 없으면 나중에 올랐는지 가릴 수 없습니다.'; const a = L[0], b = L[L.length - 1], r = (x) => x.ok / x.n; if (L.length < 2) return `출발점은 ${pc(r(a))}%(${a.ok}/${a.n})입니다. 다음 실전 점검을 풀면 견줍니다.`;
+  const q = (a.ok + b.ok) / (a.n + b.n), e = 1.64 * Math.sqrt(q * (1 - q) * (1 / a.n + 1 / b.n) + 2 * 0.04 * 0.04), d = r(b) - r(a), h = `${a.k}차 ${pc(r(a))}%에서 ${b.k}차 ${pc(r(b))}%입니다. `;
+  return h + (d > e ? '운으로 보기 어려울 만큼 올랐습니다. 이대로 이어 가세요. 다만 모래주머니 덕인지 다른 공부 덕인지는 이 점수만으로 나눌 수 없습니다.' : d > 0 ? `올랐지만 ${pc(e)}%p를 넘지 않아 운일 수 있습니다. 다음 회에서 다시 봅니다.` : '오르지 않았습니다. 모래주머니 지문을 주 두 편으로 줄이고 그 시간에 기출 선지를 푸세요.');
+}
+module.exports = { effect, parseTry, dueList, examNote, passed, nextStage, solid, weakness, parseReason, parsePassage, record, parseLog, verdict, LOGHEAD, sq };
 
 // 화면 ----------------------------------------------------------------------
 if (typeof require === 'function') {
@@ -129,8 +135,8 @@ if (typeof require === 'function') {
       sec('오늘 언어이해', '일별', (f) => this.passage(f)); sec('오늘 추리논증', '추리논증', (f) => this.reason(f));
       const nf = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/06. 기출형 문항 시험판.md'));
       const EM = ((await this.exams()) || {}).made || []; if (run !== this.run) return;
-      if (nf || EM.length) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const sn = new Set(this.tries().filter((q) => !q.again).flatMap((q) => q.L.map((y) => y.id.split('#')[0]))), left = EM.filter((y) => !sn.has(y.id));
-        if (EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: left.length ? `${left[0].name} (${left.length}세트 남음)` : `${EM.length}세트를 모두 풀었습니다 ✓` }); if (left.length) this.btn(r, '시작', () => this.exam([left[0]]), 'mod-cta'); }
+      if (nf || EM.length) { const x = el.createDiv('lsb-box'); x.createEl('h3', { text: '새로 만든 문항' }); const sn = new Set(this.tries().filter((q) => !q.again).flatMap((q) => q.L.map((y) => y.id.split('#')[0]))), left = EM.filter((y) => !y.day && !sn.has(y.id));
+        if (EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: left.length ? `${left[0].name} (${left.length}세트 남음)` : `${EM.filter((y) => !y.day).length}세트를 모두 풀었습니다 ✓` }); if (left.length) this.btn(r, '시작', () => this.exam([left[0]]), 'mod-cta'); }
         if (nf && !EM.length) { const r = x.createDiv('lsb-row'); r.createDiv({ cls: 'lsb-name', text: '기출형 문항 시험판: 지문 2편, 6문항' }); this.btn(r, '열기', () => this.app.workspace.getLeaf('tab').openFile(nf)); } }
       await this.examBox(el, run, day); if (run !== this.run) return;
       const T = await this.readTrial(), L = parseLog(await this.readLog()); if (run !== this.run) return;
@@ -144,6 +150,7 @@ if (typeof require === 'function') {
       const seen = new Set(L.map((x) => x.no)), hold = new Set(T ? T.sessions.flatMap((q, i) => (seen.has(i + 1) ? [] : q.texts.map((t) => nfc(t.src)))) : []); // 아직 안 푼 시험지의 글은 미리 보여 주지 않는다
       if (full) { this.again(z); this.pick(z); } this.weak(z);
       const S = this.files('소재별').filter((f) => !this.fm(f)['완료'] && !hold.has(nfc(f.basename))), b2 = z.createDiv('lsb-box'); b2.createEl('h3', { text: '더 읽기' }); b2.createDiv({ text: `소재별 지문 ${S.length}편이 남았습니다.` }); if (S.length) this.btn(b2, '아무거나 한 편', () => this.passage(S[Math.floor(Math.random() * S.length)]));
+      const ef = this.app.vault.getMarkdownFiles().find((f) => nfc(f.path) === nfc(ROOT + '/05. 실전 점검.md')), et = ef ? await this.app.vault.read(ef) : ''; if (run !== this.run) return; const eb = z.createDiv('lsb-box'); eb.createEl('h3', { text: '훈련 효과가 있나' }); eb.createDiv({ text: effect(et) }); examNote(this.tries(), 'N').forEach((t) => eb.createDiv({ cls: 'lsb-dim', text: '새로 만든 문항: ' + t }));
       const md = z.createDiv('lsb-box'); md.createEl('h3', { text: '푸는 방식' }); md.createDiv({ text: full ? '지금은 자세히입니다. 뼈대 떠올리기, 문단 잇기, 버린 까닭 고르기까지 합니다.' : '지금은 간단히입니다. 풀고 채점하면 끝나고 기록은 저절로 남습니다.' }); this.btn(md, full ? '간단히로 바꾸기' : '자세히로 바꾸기', async () => { this.app.saveLocalStorage('lsb-full', full ? null : '1'); await this.home(); });
     }
     // 논증 지도 -------------------------------------------------------------
@@ -183,7 +190,7 @@ if (typeof require === 'function') {
         const w = box.createDiv('lsb-fig'), m = w.createEl('img', { attr: { alt: `${nm} 그림 ${t}`, src: this.app.vault.adapter.getResourcePath(`${ROOT}/시간 재기/그림/${(fig || {})[t]}`) } }); m.addEventListener('click', () => w.toggleClass('lsb-big', !w.hasClass('lsb-big'))); m.addEventListener('error', () => { w.setText('그림이 아직 넘어오지 않았습니다. 동기화한 뒤 다시 여세요.'); });
       }
     }
-    async exam(X, again) {
+    async exam(X, again, note) {
       const made = X.some((x) => x.id[0] === 'N'), odd = {};
       const Q = X.flatMap((x) => x.items.map((i) => ({ ...i, id: `${x.id}#${i.no}`, psg: x.psg }))), lim = Q.reduce((n, q) => n + (q.id[0] === 'R' ? 188 : 140), 0), el = this.clear(); const full = this.full(), name = again ? '틀리거나 찍은 문항 다시 풀기' : made ? X[0].name : `${X[0].id.slice(1, 5)}학년도 ${X[0].id[0] === 'V' ? '언어이해' : '추리논증'}`; el.createEl('h3', { text: name }); el.createDiv({ text: `${Q.length}문항, 실제 시험 속도로 ${mmss(lim)}입니다. ${again ? '답이 기억나도 다섯 선지가 왜 맞고 틀린지 모두 짚은 뒤 고릅니다.' : '확신이 없으면 찍음도 함께 누릅니다.'}` });
       const begin = async () => {
@@ -208,6 +215,7 @@ if (typeof require === 'function') {
             const res = Q.map((q) => [q.id, A[q.id] || 0, q.ans, G[q.id] || !A[q.id] ? '찍음' : '확신', M[q.id] || '', A[q.id] && A[q.id] !== q.ans ? (q.trap || [])[A[q.id] - 1] || '' : ''].join('|')), nm = `${day} ${again ? '다시 풀기' : X.map((x) => x.id).join(' ')} ${String(t.getHours()).padStart(2, '0')}${String(t.getMinutes()).padStart(2, '0')}${String(t.getSeconds()).padStart(2, '0')}`;
             const body = ['---', 'type: summary', `created: ${day}`, 'sources: []', 'tags: [wiki, leet/기출기록]', `날짜: "${day}"`, `푼때: "${t.toISOString()}"`, `다시: ${!!again}`, `초: ${sec}`, `맞음: ${ok}`, `문항: ${Q.length}`, ...(Object.values(odd).some((x) => x) ? [`이상한문항: "${Object.keys(odd).filter((k) => odd[k]).join(', ')}"`] : []), ...(Object.keys(MP).length ? [`지도: "${Object.values(MP).join(', ')}"`] : []), ...(Object.keys(RU).length ? [`버린까닭: "${Object.values(RU).filter((u) => u.hit).length}/${Object.keys(RU).length}"`] : []), '결과:', ...res.map((x) => `  - "${x}"`), '---', '', `# ${nm}`, '', ...Q.map((q) => `- ${q.id.slice(1).replace('_', ' ').replace('#', ' 묶음 ')}번: ${A[q.id] ? NUM[A[q.id] - 1] : '못 풂'} / 정답 ${NUM[q.ans - 1]}${M[q.id] ? ' / ' + M[q.id] : ''}`), ''].join('\n'); if (file) await this.app.vault.modify(file, body); else file = await this.app.vault.create(`${dir}/${nm}.md`, body); return true;
           };
+          if (note) await this.save(note, { 초: sec, 완료: true, 푼날: today(), 맞은문항: `${ok}/${Q.length}` }, { '걸린 시간': mmss(sec), '다시 읽고 확인한 것': `다섯 선지 ${ok}/${Q.length}` });
           if (!full) { await write(); e.createDiv({ cls: 'lsb-dim', text: '기록은 이미 저장했습니다.' }); window.setTimeout(() => { const h = e.querySelector('.lsb-verdict'); if (h && run === this.run) h.scrollIntoView(); }, 50); } // 채점하면 곧바로 남긴다. 까닭을 고르면 끝낼 때 덧붙인다
           this.btn(e, full ? '저장하고 마치기' : '끝', async () => { if (!(await write())) return; if (full) new Notice('저장했습니다'); await new Promise((z) => window.setTimeout(z, 600)); await this.home(); }, 'mod-cta lsb-wide');
         }, 'mod-cta lsb-wide');
@@ -235,7 +243,7 @@ if (typeof require === 'function') {
 
     async passage(f) {
       const P = parsePassage(await this.app.vault.read(f)); if (!P) { new Notice('지문이 없는 노트입니다. 노트를 엽니다.'); return this.app.workspace.getLeaf('tab').openFile(f); }
-      if (!this.full()) return this.easy(f, P);
+      if (!this.full()) { const d = (nfc(f.basename).match(/\d{4}-\d\d-\d\d/) || [''])[0], x = d && ((await this.exams()) || { made: [] }).made.find((y) => y.day === d); return x ? this.exam([x], false, f) : this.easy(f, P); } // 기출 형식 문항이 통과한 날은 O·X 대신 그것을 푼다
       await this.read(P.paras, f.path, this.fm(f)['제목'] || nfc(f.basename), async (sec, mark) => {
         const G = P.quiz && P.answer ? await this.shape(f, P, sec) : null; if (P.quiz && P.answer && !G) return;
         const el = this.clear(); el.createEl('h3', { text: G ? '세부 떠올리기' : `${mmss(sec)}에 읽었습니다` }); el.createDiv({ text: '글을 보지 않고 떠올려 적습니다. 비워 두어도 됩니다.' }); const I = {}; if (G) I['문단 키워드'] = { value: G.text };
